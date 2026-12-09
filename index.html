@@ -284,6 +284,9 @@ a { color: var(--accent); }
   font-weight: 500;
   font-size: 0.85rem;
   color: var(--text);
+  /* Quicksand's ink sits ~1px below the line-box centre; this padding
+     lets flex centring lift the glyphs back to true optical centre. */
+  padding-bottom: 2px;
   transition: max-width 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               margin-left 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               opacity 0.22s ease;
@@ -293,7 +296,7 @@ a { color: var(--accent); }
    expansion, but the panel of links stays closed. */
 .menu-button.open, .menu-button.peek {
   width: var(--menu-w, 92px);
-  padding-right: var(--pad-right, 0.65rem);
+  padding-right: var(--pad-right, 0.75rem);
 }
 
 .menu-button.open .menu-word, .menu-button.peek .menu-word {
@@ -816,7 +819,7 @@ a { color: var(--accent); }
     var rootPx = parseFloat(getComputedStyle(root).fontSize) || 16;
     ruler.textContent = 'Menu';
     var gapPx = rootPx * 0.75;
-    var padPx = rootPx * 0.65;
+    var padPx = rootPx * 0.75;
     menuBtn.style.setProperty('--word-gap', gapPx + 'px');
     menuBtn.style.setProperty('--pad-right', padPx + 'px');
     menuBtn.style.setProperty('--word-w', Math.ceil(ruler.offsetWidth) + 'px');
