@@ -1,78 +1,247 @@
-* {
-  border-radius: 0 !important;
+/* ------------------------------------------------------------------
+   Furrydaus — modern theme variables, navbar blending, animated hero
+------------------------------------------------------------------ */
+
+:root {
+  /* Grey used by the logo icon's background (sampled from assets/logo.png).
+     The scrolled navbar uses this exact value so the icon blends into it. */
+  --icon-gray: #464646;
+
+  --bg: #f1f2f4;
+  --surface: #ffffff;
+  --text: #20242a;
+  --muted: #5c6470;
+  --accent: #1f9d6f;
+  /* Light-mode hero: soft off-white base (deliberately not pure white)
+     with dark text so nothing glares at the user. */
+  --hero-bg: #e9edf2;
+  --hero-text: #232830;
+  --nav-text: #2a3038;
 }
 
-.font-raleway {
-	font-family: 'Raleway', sans-serif;
+[data-theme="dark"] {
+  --bg: #14171b;
+  --surface: #1c2126;
+  --text: #e7eaee;
+  --muted: #a3adb8;
+  --accent: #4ade80;
+  --hero-bg: #191c20;
+  --hero-text: #ffffff;
+  --nav-text: #f5f6f7;
 }
 
-.font-quicksand {
-    font-family: 'Quicksand', sans-serif;
-	font-style: medium;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px; /* keep anchors clear of the fixed navbar */
+  overflow-x: clip; /* safety net: the page must never scroll sideways */
 }
 
-.jumbomaintext {
-	padding-top: 180px;
-	padding-left: 20px;
+body {
+  font-family: 'Raleway', sans-serif;
+  font-weight: 400;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
 }
 
-.jumbotext {
-	padding-top: 3%;
+h1, h2 {
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.Alert-bottom{
-    position: fixed;
-    bottom: 1%;
-    left:15%;
-    width: 75%;
+a { color: var(--accent); }
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
 }
 
-ul.nav a:hover { color: green!important; }
+/* ---------------- Navbar ---------------- */
 
 .navbar {
-    -webkit-transition: all 1s ease-out;
-    -moz-transition: all 1s ease-out;
-    -o-transition: all 1s ease-out;
-    -ms-transition: all 1s ease-out;
-    transition: all 1s ease-out;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.25rem;
+  background: transparent;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.jumbotron {
-	margin-bottom: 0px;
-}
-
+/* When scrolled, the bar takes the exact grey of the logo icon's
+   background, so the icon square blends seamlessly into the navbar. */
 .navbar.scrolled {
-    background: rgb(100, 100, 100);
-    background: rgba(70, 70, 70, 1);
+  background: var(--icon-gray);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --nav-text: #f5f6f7; /* light text on the grey bar in both themes */
 }
 
-.navigation-text {
-    -webkit-transition: all 1s ease-out;
-    -moz-transition: all 1s ease-out;
-    -o-transition: all 1s ease-out;
-    -ms-transition: all 1s ease-out;
-    transition: all 1s ease-out;
+.brand img { display: block; width: 45px; height: 45px; }
+
+.nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
 }
 
-.navigation-text {
-    color: white;
+.nav a {
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 500;
+  color: var(--nav-text);
+  text-decoration: none;
+  transition: color 0.25s ease;
 }
 
-.navigation-text.scrolled {
-    color: whitesmoke;
+.nav a:hover, .nav a:focus-visible { color: #8ce99a; }
+
+/* ---------------- Hero (animated header) ---------------- */
+
+.hero {
+  position: relative;
+  min-height: 88vh;
+  /* Mobile Safari/Chrome: svh ignores the sliding URL bar, so the hero doesn't
+     re-layout every time the bar hides or reappears mid-scroll. Browsers
+     without svh support keep the vh value above; desktop is unchanged. */
+  min-height: 88svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: var(--hero-text);
 }
 
-.padding-0 {
-    padding: 0;
+.hero-bg { position: absolute; inset: 0; }
+
+/* 1px marker 60px down the hero: its exit from the viewport drives the
+   navbar's scrolled state, replacing a per-scroll-event listener. */
+.nav-sentinel {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
-ul li.scrollTop {
-float: right;}
+/* Soft glow via radial-gradient falloff instead of filter: blur().
+   Animating transform on a blurred element makes Firefox re-rasterize
+   the blur every frame, which is what caused the heavy lag. */
+.blob {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  opacity: 0.55;
+}
 
-#gradient
-{
-  width: 100%;
-  height: 520px;
-  padding: 0px;
-  margin: 0px;
+/* GPU-promote the blobs only while the hero is on screen. Once it scrolls away
+   the hint is dropped so the four large layers can be released from memory —
+   Safari in particular punishes permanently promoted layers. */
+.hero:not(.blobs-idle) .blob { will-change: transform; }
+
+.blob-1 { background: radial-gradient(circle, rgba(34, 211, 238, 0.9) 0%, rgba(34, 211, 238, 0) 68%); top: -12%; left: -8%;  animation: drift-1 8s ease-in-out infinite alternate; }
+.blob-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.9) 0%, rgba(139, 92, 246, 0) 68%); top: 20%; right: -14%; animation: drift-2 10s ease-in-out infinite alternate; }
+.blob-3 { background: radial-gradient(circle, rgba(245, 158, 11, 0.9) 0%, rgba(245, 158, 11, 0) 68%); bottom: -18%; left: 18%; animation: drift-3 9s ease-in-out infinite alternate; }
+.blob-4 { background: radial-gradient(circle, rgba(239, 68, 102, 0.9) 0%, rgba(239, 68, 102, 0) 68%); bottom: 4%; right: 6%; opacity: 0.35; animation: drift-4 11s ease-in-out infinite alternate; }
+
+/* The blobs freeze while the hero is off-screen (toggled by the observer in
+   the script below) so the compositor stays free for scrolling. The frozen
+   frame resumes seamlessly — no visual change, just no idle animation cost. */
+.hero.blobs-idle .blob { animation-play-state: paused; }
+
+@keyframes drift-1 { 0% { transform: none; } 50% { transform: translate(28%, 20%) scale(1.25) rotate(20deg); } 100% { transform: translate(55%, 40%) scale(1.45) rotate(45deg); } }
+@keyframes drift-2 { 0% { transform: none; } 50% { transform: translate(-30%, 22%) scale(1.2) rotate(-20deg); } 100% { transform: translate(-55%, 45%) scale(0.9) rotate(-40deg); } }
+@keyframes drift-3 { 0% { transform: none; } 50% { transform: translate(25%, -28%) scale(1.25) rotate(15deg); } 100% { transform: translate(48%, -50%) scale(1.4) rotate(30deg); } }
+@keyframes drift-4 { 0% { transform: none; } 50% { transform: translate(-22%, -30%) scale(1.35) rotate(-25deg); } 100% { transform: translate(-40%, -55%) scale(1.1) rotate(-50deg); } }
+
+.hero-content {
+  position: relative;
+  text-align: center;
+  padding: 0 1.5rem;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  animation: rise 0.6s ease-out both;
+}
+
+.hero-content .lead {
+  margin-top: 0.75rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  animation: rise 0.6s 0.1s ease-out both;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 1.6rem;
+  padding: 0.7rem 1.9rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #08110c;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 700;
+  text-decoration: none;
+  animation: rise 0.6s 0.2s ease-out both;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cta:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob, .hero-content h1, .hero-content .lead, .cta { animation: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------------- Sections ---------------- */
+
+.section {
+  padding: 5rem 0;
+}
+
+.section-alt {
+  background: var(--surface);
+}
+
+.section h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 1rem; }
+
+.section .lead { color: var(--text); font-size: 1.05rem; }
+
+/* ---------------- Footer ---------------- */
+
+.footer {
+  padding: 1.4rem 0 1.6rem;
+  background: var(--icon-gray);
+  color: #e8e8e8;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.footer a { color: #8ce99a; }
+
+/* Credit footnote — smaller and dimmer, still contrast-safe on the grey bar. */
+.footer .credit {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: #c9c9c9;
+}
+
+/* ---------------- Small screens ---------------- */
+
+@media (max-width: 560px) {
+  .navbar { gap: 0.6rem; padding: 0.5rem 0.75rem; }
+  .nav { gap: 0.8rem; font-size: 0.9rem; }
 }
