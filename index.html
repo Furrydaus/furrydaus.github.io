@@ -224,7 +224,8 @@ a { color: var(--accent); }
   padding: 0;
   border: 0;
   border-radius: 12px;
-  background: var(--dock-bg);
+  /* White pill so the dock buttons stand out from the page in both themes. */
+  background: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   overflow: hidden;
@@ -232,7 +233,15 @@ a { color: var(--accent); }
               padding-right 0.35s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-.menu-logo { display: block; flex: none; width: 44px; height: 44px; border-radius: 12px; }
+.menu-logo {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  /* No own border-radius: the button's overflow+radius clips the tile, so
+     the image fills edge-to-edge with no white notches at the pill seam. */
+  background: #494849;
+}
 
 .menu-word {
   max-width: 0;
@@ -243,7 +252,7 @@ a { color: var(--accent); }
   font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
   font-weight: 500;
   font-size: 0.85rem;
-  color: var(--text);
+  color: #20242a; /* dark text — the pill is white in both themes */
   padding-bottom: 2px; /* lifts Quicksand glyphs to optical centre */
   transition: max-width 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               margin-left 0.35s cubic-bezier(0.33, 1, 0.68, 1),
@@ -291,7 +300,22 @@ a { color: var(--accent); }
   pointer-events: auto;
 }
 
+/* Credit footnote: full-bleed strip at the panel bottom with its own tint. */
+.menu-credit {
+  margin: 0.25rem -0.45rem -0.45rem;
+  padding: 0.45rem 0.55rem 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-radius: 0 0 13px 13px;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+
 .menu-item {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -311,10 +335,46 @@ a { color: var(--accent); }
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Cursor-tracking glow circle, same idea as the LinkedIn contact card
+   (--mx/--my set by JS on mousemove). Grey tint auto-adapts per theme:
+   darker grey in light mode, lighter grey in dark mode. */
+.menu-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%),
+              color-mix(in srgb, var(--text) 22%, transparent), transparent 65%);
+}
+.menu-item:hover::before { opacity: 1; }
+
+/* Light theme: the hover circle is white (on the light panel) while the
+   row keeps its green hover tint. Scoped to the plain menu items only. */
+[data-theme="light"] .menu-item:not(.menu-theme)::before {
+  background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%),
+              color-mix(in srgb, #ffffff 38%, transparent), transparent 65%);
+}
+
+/* Thin divider between stacked menu items. */
+.menu-item + .menu-item {
+  border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+}
+
 .menu-item:hover, .menu-item:focus-visible {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
   outline: none;
+}
+
+/* Dark theme: the Switch Themes hover wash is a faint white shade instead
+   of the green tint — still clearly darker than the pale grey hover circle
+   on top of it. Other menu items keep the accent tint. */
+[data-theme="dark"] .menu-theme:hover,
+[data-theme="dark"] .menu-theme:focus-visible {
+  background: color-mix(in srgb, #ffffff 10%, transparent);
 }
 
 /* Fixed emoji column so every label starts aligned. */
@@ -350,12 +410,18 @@ a { color: var(--accent); }
   grid-template-columns: auto 1fr;
   align-items: center;
   column-gap: 0.5rem;
-  margin-top: 0.25rem;
-  border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
-  border-radius: 0 0 9px 9px;
+  margin-top: 0.55rem;   /* stands apart from the link items above */
+  border-radius: 9px;
+  /* Distinct control: accent-tinted pill with an outline, unlike the plain links */
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   position: relative;
   overflow: hidden;
   isolation: isolate;
+}
+
+.menu-theme:hover, .menu-theme:focus-visible {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .menu-theme .glyph {
@@ -418,6 +484,7 @@ a { color: var(--accent); }
   html { transition: none; } /* skip the theme colour fade */
   .menu-button, .menu-word, .menu-panel, .menu-item, .menu-theme, .menu-theme .glyph,
   .menu-theme-label span { transition: none; }
+  .menu-item::before { transition: none; }
   .menu-theme::after { display: none; }
 }
 
@@ -550,8 +617,9 @@ a { color: var(--accent); }
   justify-content: center;
   border: 0;
   border-radius: 50%;
-  background: var(--dock-bg);
-  color: var(--text);
+  /* White circle so the dock buttons stand out from the page in both themes. */
+  background: #ffffff;
+  color: #20242a; /* dark arrow — the circle is white in both themes */
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   opacity: 0;
@@ -587,25 +655,172 @@ a { color: var(--accent); }
 
 .section .lead { color: var(--text); font-size: 1.05rem; }
 
-/* ---------------- Footer ---------------- */
+/* ---------------- Experience cards (revealed on scroll) ---------------- */
 
-.footer {
-  padding: 1.4rem 0 1.6rem;
-  background: var(--icon-gray);
-  color: #e8e8e8;
+.exp-list {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.exp-item {
+  border-radius: 16px;
+  background: var(--dock-bg);
+  overflow: hidden; /* clips the badge strip to the rounded top */
+  /* hidden until scrolled into view, then eased in */
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Status header strip welded to the top of a card: yellow while the role
+   is current, green once it is completed. */
+.exp-badge {
+  display: block;
+  padding: 0.45rem 1rem;
   text-align: center;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+
+/* Current role: a deep-amber ↔ pale-yellow band drifts slowly across the
+   strip — high contrast so the motion reads clearly, still no halo.
+   Ease-in-out with mirrored keyframes keeps the loop seamless. */
+.exp-badge-current {
+  color: #2a1d02;
+  background: linear-gradient(90deg, #f59e0b, #fef3c7, #f59e0b);
+  background-size: 200% 100%;
+  animation: badge-sheen 8s ease-in-out infinite;
+}
+
+/* Completed role: plain static gradient, no motion. */
+.exp-badge-done {
+  color: #0b2413;
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+@keyframes badge-sheen {
+  0%, 100% { background-position: 0% 0; }
+  50%      { background-position: 100% 0; }
+}
+
+/* Contact: horizontal LinkedIn link card. No hover lift or shadow — instead
+   a soft glowing circle tracks the cursor (--mx/--my set by JS). */
+.contact-link {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  padding: 1.1rem 1.4rem;
+  border-radius: 14px;
+  background: var(--dock-bg);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform .12s ease;
+}
+/* Press feedback while the button is held down */
+.contact-link:active { transform: scale(0.98); }
+.contact-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s ease;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%),
+              rgba(10, 102, 194, 0.35), transparent 65%);
+}
+.contact-link:hover::before { opacity: 1; }
+.contact-link > * { position: relative; }
+.contact-link-ico {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  fill: #0a66c2;
+}
+.contact-link-text { display: flex; flex-direction: column; gap: 2px; }
+.contact-link-title { font-weight: 700; font-size: 1.05rem; }
+.contact-link-url { color: var(--muted); font-size: 0.9rem; }
+.contact-link-arrow { margin-left: auto; color: var(--muted); font-size: 1.1rem; }
+
+.exp-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.75rem 1.5rem 2rem;
+}
+
+.exp-item.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Equal-size white tiles keep every logo the same footprint in both themes. */
+.exp-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.exp-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(230px, 40vw);
+  height: 90px;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+}
+
+.exp-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.exp-caption {
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--text);
+  text-align: center;
+}
+
+.exp-dates {
   font-size: 0.9rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
 }
 
-.footer a { color: #8ce99a; }
-
-/* Credit footnote: smaller and dimmer, still contrast-safe. */
-.footer .credit {
-  margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: #c9c9c9;
+.exp-duties {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding-left: 1.4rem;
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.98rem;
 }
 
+.exp-duties li { margin: 0.4rem 0; }
+
+.exp-duties li::marker { color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-item { opacity: 1; transform: none; transition: none; }
+  .exp-badge { animation: none; }
+}
 
 </style>
 </head>
@@ -632,30 +847,67 @@ a { color: var(--accent); }
     <section id="about" class="section">
       <div class="wrap">
         <h2>About Me</h2>
-        <p class="lead">Firdaus is an aspiring content creator looking to expand his skill set to help curate content for the masses to enjoy. Born and raised in Singapore, Firdaus has had a keen interest in technology, using it to make it easier for others to consume content easily. Firdaus is currently pursuing his <a href="http://www.rp.edu.sg/Diploma_in_Media_Production_and_Design_(R19).aspx" target="_blank" rel="noopener">Diploma in Media Production and Design in Republic Polytechnic</a>. With experience such as customizing Android Operating Systems on <a href="https://www.xda-developers.com/" target="_blank" rel="noopener">XDA-Developers</a> and selling consumer electronic products to customers in <a href="https://www.challenger.com.sg/" target="_blank" rel="noopener">Challenger Stores</a>, Firdaus is keen on further expanding and using his knowledge to benefit brands and the consumers they serve.</p>
+        <p class="lead">I'm a vibrant team player who brings unique thinking, adaptable execution and a keen eye for technology to every challenge. I've been a part of some of the best MNCs, and have kept their large-scale operations running and helped drive organizational goals.</p>
       </div>
     </section>
 
-    <section id="works" class="section section-alt">
+    <section id="experience" class="section section-alt">
       <div class="wrap">
-        <h2>My Works</h2>
-        <p class="lead">Explore the vast amount of sample pieces of work created by me. From Youtube Videos to Graphic Design art, every piece of work has had a lot of thought and effort put into them.</p>
+        <h2>My Experience</h2>
+        <div class="exp-list">
+          <div class="exp-item">
+            <span class="exp-badge exp-badge-current">In-progress</span>
+            <div class="exp-body">
+              <div class="exp-logos">
+                <span class="exp-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/8/84/DSV_Logo.svg" alt="DSV Contract Logistics logo" width="200" height="75" loading="lazy"></span>
+                <span class="exp-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/0/03/Applied_Materials_Logo.svg" alt="Applied Materials logo" width="200" height="75" loading="lazy"></span>
+              </div>
+              <p class="exp-caption">1 Year of Semicon Logistics Experience</p>
+              <p class="exp-dates">Dec 2026 - Dec 2027</p>
+              <ul class="exp-duties">
+                <li>Quality Control duties for machine-vision driven warehouse operations.</li>
+                <li>Administering cycle counts and maintaining stock-control data accuracy.</li>
+                <li>Ensuring timely, accurate shipment documentation and reporting receiving non-conformances.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="exp-item">
+            <span class="exp-badge exp-badge-done">Completed</span>
+            <div class="exp-body">
+              <div class="exp-logos">
+                <span class="exp-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/9/96/Infosys_BPM_Logo.svg" alt="Infosys BPM logo" width="200" height="75" loading="lazy"></span>
+                <span class="exp-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/9/96/Microsoft_logo_%282012%29.svg" alt="Microsoft logo" width="200" height="75" loading="lazy"></span>
+              </div>
+              <p class="exp-caption">5 Years of SaaS Operations Experience</p>
+              <p class="exp-dates">Aug 2021 - July 2026</p>
+              <ul class="exp-duties">
+                <li>Compliance management of more than 10,000 orders and contracts for Microsoft clients and partners worldwide, ensuring low downtime despite internal business changes.</li>
+                <li>Assisted Microsoft's Enterprise Direct Solutions Account Executives to identify customer licensing gaps through Microsoft Excel spreadsheet data review.</li>
+                <li>Worked remotely, on-site and across different teams operating under different time-zones.</li>
+                <li>Improved automation workflows with the help of AI to improve operational efficiency.</li>
+                <li>Collaborated with internal software engineering teams to improve system functionality.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="contact" class="section">
       <div class="wrap">
         <h2>Contact Me</h2>
-        <p class="lead">Be it asking for quotations to create a logo or clarifying about my work, I am always open to conversation. Find me on my various social media platforms and feel free to talk to me. Looking forward to connecting with you!</p>
+        <p class="lead">Be it asking for quotations to create a logo or clarifying about my work, I am always open to conversation. Find me on LinkedIn and feel free to talk to me. Looking forward to connecting with you!</p>
+        <a class="contact-link" href="https://www.linkedin.com/in/firdausamin/" target="_blank" rel="noopener">
+          <svg class="contact-link-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.56V9h3.56v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C22.669 24 23.46 23.227 23.46 22.271V1.729C23.46.774 22.669 0 21.689 0z"/></svg>
+          <span class="contact-link-text">
+            <span class="contact-link-title">LinkedIn</span>
+            <span class="contact-link-url">linkedin.com/in/firdausamin</span>
+          </span>
+          <span class="contact-link-arrow" aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
   </main>
-
-  <footer class="footer">
-    <div class="wrap">
-      <p>Rebuilt and enhanced in 10/12/26 using Qwen4-35B-A3B on Strata as a single self-contained HTML file. Hosted on <a href="https://github.com/Furrydaus/furrydaus.github.io" target="_blank" rel="noopener">GitHub</a>.</p>
-    </div>
-  </footer>
 
   <div class="dock" id="dock">
     <button id="to-top" class="to-top" type="button" aria-label="Back to top">
@@ -667,13 +919,13 @@ a { color: var(--accent); }
     <div class="menu">
       <div class="menu-panel" id="menu-panel">
         <a class="menu-item" href="#about"><span class="menu-ico" aria-hidden="true">👤</span>About</a>
-        <a class="menu-item" href="#works"><span class="menu-ico" aria-hidden="true">🛠️</span>Works</a>
+        <a class="menu-item" href="#experience"><span class="menu-ico" aria-hidden="true">💼</span>Experience</a>
         <a class="menu-item" href="#contact"><span class="menu-ico" aria-hidden="true">📞</span>Contact</a>
-        <a class="menu-item" href="#contact"><span class="menu-ico" aria-hidden="true">📚</span>Resources</a>
         <button id="theme-toggle" class="menu-item menu-theme" type="button" aria-label="Switch themes"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="menu-theme-label"><span class="label-default">Switch Themes</span><span class="label-hover"></span></span></button>
+        <div class="menu-credit">Created with Qwen4 | Hosted on Github | December 2026</div>
       </div>
       <button id="menu-button" class="menu-button" type="button" aria-expanded="false" aria-controls="menu-panel" aria-label="Open menu">
-      <img class="menu-logo" alt="Furrydaus logo" width="44" height="44" src="data:image/png;base64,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">
+      <img class="menu-logo" alt="Furrydaus logo" width="44" height="44" src="data:image/png;base64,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">
         <span class="menu-word" aria-hidden="true">Menu</span>
       </button>
     </div>
@@ -808,6 +1060,28 @@ a { color: var(--accent); }
     });
   });
 
+  /* ---------- Reveal experience cards on scroll ---------- */
+
+  /* Both cards fade in together the moment the experience list first
+     enters the viewport; without IntersectionObserver everything stays
+     visible. */
+  var expList = document.querySelector('.exp-list');
+  var expItems = document.querySelectorAll('.exp-item');
+  function revealAll() {
+    for (var k = 0; k < expItems.length; k++) expItems[k].classList.add('in');
+  }
+  if ('IntersectionObserver' in window && expList) {
+    var expObserver = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) {
+        revealAll();
+        expObserver.disconnect();
+      }
+    }, { threshold: 0.1 });
+    expObserver.observe(expList);
+  } else {
+    revealAll();
+  }
+
   /* ---------- Idle the hero blobs when off-screen ---------- */
 
   /* Freeze the blobs while the hero is off-screen so the compositor stays
@@ -816,6 +1090,27 @@ a { color: var(--accent); }
   new IntersectionObserver(function (entries) {
     hero.classList.toggle('blobs-idle', !entries[0].isIntersecting);
   }).observe(hero);
+
+  /* ---------- Cursor-tracking glow on the LinkedIn card ---------- */
+
+  var contactCard = document.querySelector('.contact-link');
+  if (contactCard) {
+    contactCard.addEventListener('mousemove', function (e) {
+      var r = contactCard.getBoundingClientRect();
+      contactCard.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      contactCard.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  }
+
+  /* ---------- Cursor-tracking glow on menu items ---------- */
+
+  document.querySelectorAll('.menu-item').forEach(function (el) {
+    el.addEventListener('mousemove', function (e) {
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
 })();
 </script>
 </body>
