@@ -529,6 +529,47 @@ body.page-sweep .section::after {
   html { scroll-behavior: auto; }
 }
 
+/* ---------------- Back to top ---------------- */
+
+/* Small floating circle, bottom-right corner. Hidden while the hero is in view
+   (the same sentinel observer that drives the navbar toggles it), fading in with
+   a slight upward slide. pointer-events stay off while hidden so it never
+   intercepts clicks. */
+.to-top {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 50;
+  width: 44px;             /* meets the 44px minimum tap target */
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, color 0.2s ease;
+}
+
+.to-top.visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.to-top:hover { color: var(--accent); }
+.to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .to-top { transition: none; }
+}
+
 /* ---------------- Sections ---------------- */
 
 .section {
@@ -637,6 +678,13 @@ body.page-sweep .section::after {
     </div>
   </footer>
 
+  <button id="to-top" class="to-top" type="button" aria-label="Back to top">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+    </svg>
+  </button>
+
   <script>
 // Furrydaus — theme toggle with intro pill, navbar scroll state.
 (function () {
@@ -744,9 +792,23 @@ body.page-sweep .section::after {
      per-scroll-event handler entirely, so scrolling costs nothing on the
      main thread. */
   var sentinel = document.getElementById('nav-sentinel');
+  var toTop = document.getElementById('to-top');
   new IntersectionObserver(function (entries) {
-    navbar.classList.toggle('scrolled', !entries[0].isIntersecting);
+    var scrolled = !entries[0].isIntersecting;
+    navbar.classList.toggle('scrolled', scrolled);
+    toTop.classList.toggle('visible', scrolled); /* same state drives the
+                                                   back-to-top button */
   }).observe(sentinel);
+
+  /* Back to top: scroll to the true top (not the #home anchor, which would
+     stop 72px down thanks to scroll-padding-top). Smooth unless the user
+     prefers reduced motion. */
+  toTop.addEventListener('click', function () {
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  });
 
   /* ---------- Idle the hero blobs when off-screen ---------- */
 
