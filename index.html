@@ -6,23 +6,168 @@
   <title>Furrydaus</title>
   <meta name="description" content="Official webpage for Firdaus Amin — aspiring content creator.">
 
-  <!-- Set the theme before first paint to avoid a flash of the wrong colors. -->
+  <!-- Set the theme before first paint to avoid a flash of the wrong colors.
+       Also mark the page fonts-pending: a loading spinner is shown on an opaque
+       cover until the webfonts are ready (reveal logic below, .loader rules in
+       the stylesheet), so the fallback -> webfont swap is never seen — the
+       cover simply dissolves to reveal the finished page. -->
   <script>
     (function () {
       var saved = localStorage.getItem('fd-theme');
       document.documentElement.dataset.theme = saved || 'dark';
+
+      var root = document.documentElement;
+      root.classList.add('fonts-pending');
+
+      var revealed = false;
+      function reveal() {
+        if (revealed) return;
+        revealed = true;
+        root.classList.remove('fonts-pending');
+      }
+
+      /* Google's stylesheet onload calls this: ask for the three faces the
+         page uses and reveal once they finish loading. The retry covers the
+         tick between the stylesheet applying and its faces being registered
+         in document.fonts. */
+      function loadFaces(attempts) {
+        if (!document.fonts || !document.fonts.load) { reveal(); return; }
+        Promise.all([
+          document.fonts.load('500 16px Quicksand'),
+          document.fonts.load('700 16px Quicksand'),
+          document.fonts.load('400 16px Raleway')
+        ]).then(function (results) {
+          var found = 0;
+          for (var i = 0; i < results.length; i++) found += results[i].length;
+          if (found === 0 && attempts < 12) {
+            setTimeout(function () { loadFaces(attempts + 1); }, 60);
+          } else {
+            reveal();
+          }
+        }, function () { reveal(); });
+      }
+      window.__fdCssReady = function () { loadFaces(0); };
+
+      /* Safety net: if the stylesheet never applies or the font files never
+         load (offline, blocked, very old browser), the page must not stay
+         hidden — reveal it with the fallback fonts after 1 s. */
+      setTimeout(reveal, 1000);
     })();
   </script>
 
-  <!-- Google Fonts: Quicksand 500/700 for headings, nav and CTA; Raleway 400 for body. -->
+  <!-- Google Fonts. Only the weights the page actually uses are requested
+       (Quicksand 500/700 for headings, nav and CTA; Raleway 400 for body).
+       The stylesheet loads non-blocking (media="print" trick); meanwhile the
+       loading spinner covers the page under .fonts-pending and dissolves once
+       these faces are ready, so the swap is never seen as an abrupt change of
+       letterforms.
+       The metric-matched fallback faces below keep the layout identical in
+       case the page is revealed before the webfonts arrive, and the preload
+       links start the font files downloading in parallel with the CSS.
+       Without JS the noscript copy loads the stylesheet the blocking way. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Raleway:wght@400&display=swap">
+  <!-- Preload the two woff2 files the stylesheet will reference, so they are
+       already cached the moment the CSS applies. If Google ever rotates these
+       versioned URLs the preload simply misses and fonts load via the CSS. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/quicksand/v37/6xKtdSZaM9iE8KbpRA_hK1QN.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/raleway/v37/1Ptxg8zYS_SKggPN4iEgvnHyvveLxVvaorCIPrE.woff2">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Raleway:wght@400&display=swap" media="print" onload="this.media='all'; window.__fdCssReady && window.__fdCssReady()">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Raleway:wght@400&display=swap"></noscript>
 
   <style>
 /* ------------------------------------------------------------------
    Furrydaus — modern theme variables, navbar blending, animated hero
 ------------------------------------------------------------------ */
+
+/* ------------- Metric-matched font fallbacks -------------
+   While the webfonts load, these faces render Arial tuned to each webfont's
+   metrics so the swap neither resizes nor reflows the text. The size-adjust
+   values are the measured width ratios webfont:Arial in Chromium (Raleway
+   1.0152, Quicksand 500 1.0302). The 700 face uses a real Arial Bold
+   local() instead of synthetic bold — Chromium does not synthesize bold
+   for a face already declared 700, and real bold glyphs render the same
+   in every browser (ratio 0.9976 -> 99.8%). The ascent/descent/line-gap
+   overrides come from each font's hhea table and keep the vertical rhythm
+   identical. Liberation Sans is metric-compatible with Arial, so Linux
+   gets the same numbers. Browsers too old for size-adjust ignore these
+   descriptors and simply use plain Arial — no regression, just no tuning. */
+@font-face {
+  font-family: 'Raleway Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 101.5%;
+  ascent-override: 94%;
+  descent-override: 23.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Quicksand Fallback';
+  font-weight: 500;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 103%;
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Quicksand Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  size-adjust: 99.8%;
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+/* ------------- Loading indicator -------------
+   While the webfonts load the page would otherwise sit blank. Instead a small
+   spinner is centred on an opaque cover (filled with the page background) that
+   hides the not-yet-styled content behind it, so the fallback -> webfont swap
+   is never seen. When the fonts are ready — or after the script's 1 s safety
+   cap — the .fonts-pending class comes off and the cover dissolves over 0.4 s,
+   revealing the page. Without JS the class is never added, so the spinner never
+   appears and the page shows immediately. */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;               /* above the navbar (z-index 20) and all content */
+  display: grid;
+  place-items: center;
+  background: var(--bg);       /* opaque: hides the content behind it */
+  opacity: 0;
+  pointer-events: none;        /* never intercepts clicks once revealed */
+  transition: opacity 0.4s ease;
+}
+.fonts-pending .loader {
+  opacity: 1;
+  pointer-events: auto;        /* the page is not interactive while loading */
+}
+.loader-ring {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--accent);
+  animation: fd-spin 0.85s linear infinite;
+}
+/* A faint full ring behind the accent arc so it reads clearly as a spinner.
+   The track is mixed from --text, so it stays subtle on both themes; browsers
+   without color-mix simply keep the lone accent arc above. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .loader-ring {
+    border-color: color-mix(in srgb, var(--text) 14%, transparent);
+    border-top-color: var(--accent);
+  }
+}
+@keyframes fd-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader { transition: none; }
+  .loader-ring { animation: none; }
+}
 
 :root {
   /* Grey used by the logo icon's background (sampled from assets/logo.png).
@@ -52,16 +197,33 @@
   --nav-text: #f5f6f7;
 }
 
+/* Smooth theme switch: the foreground colours glide instead of snapping.
+   Registering each theme-dependent text colour with @property lets the browser
+   interpolate it; the transition lives on <html> (below), and every element that
+   reads a variable inherits the animating value. Backgrounds (--bg, --surface,
+   --hero-bg) are deliberately not listed here — the per-container curtain sweep
+   already animates those on its own. */
+@property --text      { syntax: "<color>"; inherits: true; initial-value: #20242a; }
+@property --muted     { syntax: "<color>"; inherits: true; initial-value: #5c6470; }
+@property --accent    { syntax: "<color>"; inherits: true; initial-value: #1f9d6f; }
+@property --hero-text { syntax: "<color>"; inherits: true; initial-value: #232830; }
+@property --nav-text  { syntax: "<color>"; inherits: true; initial-value: #2a3038; }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 72px; /* keep anchors clear of the fixed navbar */
   overflow-x: clip; /* safety net: the page must never scroll sideways */
+  /* Fade the theme-dependent text colours when the mode flips (see @property
+     above). These variables only change on a theme toggle, so the transition is
+     inert on load and while scrolling. */
+  transition: --text 0.45s ease, --muted 0.45s ease, --accent 0.45s ease,
+              --hero-text 0.45s ease, --nav-text 0.45s ease;
 }
 
 body {
-  font-family: 'Raleway', sans-serif;
+  font-family: 'Raleway', 'Raleway Fallback', sans-serif;
   font-weight: 400;
   background: var(--bg);
   color: var(--text);
@@ -69,7 +231,7 @@ body {
 }
 
 h1, h2 {
-  font-family: 'Quicksand', sans-serif;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -116,7 +278,7 @@ a { color: var(--accent); }
 }
 
 .nav a {
-  font-family: 'Quicksand', sans-serif;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
   font-weight: 500;
   color: var(--nav-text);
   text-decoration: none;
@@ -192,14 +354,81 @@ a { color: var(--accent); }
 
 .theme-toggle:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
 
+/* Click sweep: the incoming surface colour leads the curtain, left to right. */
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sweep-b, transparent), var(--sweep-a, transparent));
+  transform: translateX(-101%);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.theme-toggle.sweep::after {
+  opacity: 1;
+  animation: sweep-wipe 0.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes sweep-wipe {
+  0% { transform: translateX(-101%); opacity: 1; }
+  55% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+/* Per-container background sweep. Every container that owns a theme-dependent
+   background gets its own curtain, filled with that container's ORIGINAL
+   background colour (--sw-page / --sw-hero / --sw-surface, captured by the JS
+   before the flip). The curtain starts fully covering the container and slides
+   off to the right, so while the sweep runs the covered area keeps the original
+   colour and the new colour is revealed behind the trailing edge.
+   Each curtain sits above its container's own background but below everything
+   else inside it (negative z-index in an isolated container): hero blobs stay
+   on top of it, and no text or control is ever covered. */
+.hero::after,
+.section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sw-page, transparent);
+  transform: translateX(101%);
+  pointer-events: none;
+}
+
+.hero::after {
+  background: var(--sw-hero, transparent);
+  z-index: -1; /* above hero bg + below blobs (z-auto) and hero text (z 2) */
+}
+
+.section::after { z-index: -1; }
+
+/* Alt sections paint a different original colour (the surface, not the page bg). */
+.section-alt::after { background: var(--sw-surface, transparent); }
+
+@keyframes sweep-out {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(101%); }
+}
+
+body.page-sweep .hero::after,
+body.page-sweep .section::after {
+  animation: sweep-out 0.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html { transition: none; } /* skip the theme colour fade */
   .theme-toggle, .theme-toggle .label, .theme-toggle .glyph { transition: none; }
+  .theme-toggle::after { display: none; }
+  .hero::after, .section::after { display: none; }
 }
 
 /* ---------------- Hero (animated header) ---------------- */
 
 .hero {
   position: relative;
+  isolation: isolate; /* keeps the sweep curtain's z-index inside the hero */
   min-height: 88vh;
   /* Mobile Safari/Chrome: svh ignores the sliding URL bar, so the hero doesn't
      re-layout every time the bar hides or reappears mid-scroll. Browsers
@@ -258,6 +487,7 @@ a { color: var(--accent); }
 
 .hero-content {
   position: relative;
+  z-index: 2; /* above the hero's sweep curtain so hero text stays visible */
   text-align: center;
   padding: 0 1.5rem;
 }
@@ -280,7 +510,7 @@ a { color: var(--accent); }
   border-radius: 999px;
   background: var(--accent);
   color: #08110c;
-  font-family: 'Quicksand', sans-serif;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
   font-weight: 700;
   text-decoration: none;
   animation: rise 0.6s 0.2s ease-out both;
@@ -302,10 +532,15 @@ a { color: var(--accent); }
 /* ---------------- Sections ---------------- */
 
 .section {
+  position: relative;
+  isolation: isolate; /* keeps its sweep curtain under this section's text */
+  overflow: hidden;   /* clip the curtain while it's parked off the right edge */
   padding: 5rem 0;
 }
 
 .section-alt {
+  position: relative;
+  isolation: isolate; /* its sweep curtain stays under this section's text */
   background: var(--surface);
 }
 
@@ -342,6 +577,8 @@ a { color: var(--accent); }
 </style>
 </head>
 <body>
+
+  <div class="loader" aria-hidden="true"><span class="loader-ring"></span></div>
 
   <header class="navbar" id="navbar">
     <a class="brand" href="#home" aria-label="Furrydaus — back to top">
@@ -445,13 +682,41 @@ a { color: var(--accent); }
     label.textContent = switchText();
   }
 
+  /* Click: sweep the old surface colour into the new one, then let the pill fold back. */
+  var SURFACE = { dark: '#191c20', light: '#e9edf2' };
+  var sweepTimer = null;
+  var pageSweepTimer = null;
+
   toggle.addEventListener('click', function () {
     cancelHintTimer(); /* a click counts as interaction: keep it open until pointerleave */
-    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    var from = root.dataset.theme;
+    var next = from === 'dark' ? 'light' : 'dark';
+
+    /* Curtain fills: each container's background colour exactly as it looks
+       before the flip, so the sweep preserves the original colour per box. */
+    var altEl = document.querySelector('.section-alt');
+    document.body.style.setProperty('--sw-page', getComputedStyle(document.body).backgroundColor);
+    document.body.style.setProperty('--sw-hero', getComputedStyle(document.querySelector('.hero')).backgroundColor);
+    document.body.style.setProperty('--sw-surface', altEl ? getComputedStyle(altEl).backgroundColor : getComputedStyle(document.body).backgroundColor);
 
     root.dataset.theme = next;
     localStorage.setItem('fd-theme', next);
     syncToggle();
+
+    toggle.style.setProperty('--sweep-a', SURFACE[from]);
+    toggle.style.setProperty('--sweep-b', SURFACE[next]);
+    toggle.classList.remove('sweep');
+    void toggle.offsetWidth; /* restart the wipe even on rapid clicks */
+    toggle.classList.add('sweep');
+    if (sweepTimer) clearTimeout(sweepTimer);
+    sweepTimer = setTimeout(function () { toggle.classList.remove('sweep'); }, 550);
+
+    /* Run the per-container curtains: each original colour slides off its box. */
+    document.body.classList.remove('page-sweep');
+    void document.body.offsetWidth;
+    document.body.classList.add('page-sweep');
+    if (pageSweepTimer) clearTimeout(pageSweepTimer);
+    pageSweepTimer = setTimeout(function () { document.body.classList.remove('page-sweep'); }, 550);
   });
 
   /* Once interacted with, the expanded pill folds back only once the pointer
