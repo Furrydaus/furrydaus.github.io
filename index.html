@@ -329,8 +329,9 @@ a { color: var(--accent); }
 .theme-toggle .label {
   grid-column: 2;
   grid-row: 1;
-  /* Slightly smaller than the glyph so the longest label ("light mode enabled")
-     always fits inside the pill, even with wider font metrics. */
+  /* Slightly smaller than the glyph. Its expanded max-width (--label-w) is
+     measured from the real rendered text by the JS below, so the longest
+     label always fits regardless of font metrics. */
   font-size: 0.72rem;
   max-width: 0;
   margin-left: 0;
@@ -342,14 +343,31 @@ a { color: var(--accent); }
               opacity 0.22s ease;
 }
 
+/* Expanded width comes from JS: the real rendered width of the pill's labels
+   (plus glyph, gap and a small pad), re-measured when the text or the loaded
+   fonts change. A hardcoded width is what let the navbar's flex layout clip
+   the label mid-word. The fallback keeps the old value if JS never runs. */
 .theme-toggle.hint,
-.theme-toggle:hover { width: 156px; }
+.theme-toggle:hover { width: var(--pill-w, 156px); }
 
 .theme-toggle.hint .label,
 .theme-toggle:hover .label {
-  max-width: 140px;
-  margin-left: 0.45rem;
+  max-width: var(--label-w, 140px);
+  margin-left: var(--pill-gap, 0.45rem);
   opacity: 1;
+}
+
+/* Off-screen ruler: styled like the label, used to measure text with the
+   real font metrics. Absolutely positioned, so it never takes part in the
+   pill's grid layout. */
+.pill-measure {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .theme-toggle:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
@@ -614,6 +632,9 @@ body.page-sweep .section::after {
   .navbar { gap: 0.6rem; padding: 0.5rem 0.75rem; }
   .nav { gap: 0.8rem; font-size: 0.9rem; }
   .theme-toggle { width: 26px; height: 26px; }
+  /* Resources currently duplicates the Contact link (same section), so it is
+     dropped on phones to leave room for the pill's expanded label. */
+  .nav-extra { display: none; }
 }
 </style>
 </head>
@@ -629,7 +650,7 @@ body.page-sweep .section::after {
       <a href="#about">About</a>
       <a href="#works">Works</a>
       <a href="#contact">Contact</a>
-      <a href="#contact">Resources</a>
+      <a href="#contact" class="nav-extra">Resources</a>
     </nav>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="label" aria-hidden="true"></span></button>
   </header>
@@ -700,10 +721,16 @@ body.page-sweep .section::after {
   var glyphNext = toggle.querySelector('.glyph-next');
   var label = toggle.querySelector('.label');
 
+  /* On small screens the navbar has no room for the full sentence, so the
+     pill shows just the mode name (there is also no hover on touch). The
+     aria-label/title below stay in full for screen readers regardless. */
+  var smallScreen = matchMedia('(max-width: 560px)');
   function switchText() {
+    if (smallScreen.matches) return root.dataset.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     return root.dataset.theme === 'dark' ? 'switch to light mode' : 'switch to dark mode';
   }
   function announceText() {
+    if (smallScreen.matches) return root.dataset.theme === 'dark' ? 'Dark Mode' : 'Light Mode';
     return root.dataset.theme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled';
   }
 
@@ -716,6 +743,53 @@ body.page-sweep .section::after {
     toggle.setAttribute('aria-label', spoken);
     toggle.setAttribute('title', spoken);
   }
+
+  /* ---------- Pill sizing ---------- */
+
+  /* The expanded pill is sized from the real rendered width of its labels,
+     not a hardcoded number: font metrics differ between machines and the
+     webfonts swap in after first paint, and a fixed width is exactly what
+     clipped the label mid-word. Both possible texts are measured, so the
+     pill fits every state it can show. */
+  var ruler = document.createElement('span');
+  ruler.className = 'pill-measure';
+  ruler.setAttribute('aria-hidden', 'true');
+  toggle.appendChild(ruler);
+
+  function fitPill() {
+    var rootPx = parseFloat(getComputedStyle(root).fontSize) || 16;
+    ruler.textContent = switchText();
+    var wSwitch = ruler.offsetWidth;
+    ruler.textContent = announceText();
+    var wAnnounce = ruler.offsetWidth;
+    var textW = Math.max(wSwitch, wAnnounce);
+    /* One shared breathing space: 0.6rem between the glyph and the text, and
+       0.6rem on each side of the whole content block (the pill centres its
+       grid tracks, so leftover width splits evenly). JS sets --pill-gap so
+       the CSS margin and this measurement can never drift apart. The wider
+       of the two glyphs is measured, since hover swaps to the next mode's
+       icon. */
+    var gapPx = rootPx * 0.6;
+    var padPx = rootPx * 0.6;
+    toggle.style.setProperty('--pill-gap', gapPx + 'px');
+    toggle.style.setProperty('--pill-w',
+      Math.ceil(Math.max(glyphCur.offsetWidth, glyphNext.offsetWidth)
+        + gapPx + textW + padPx * 2) + 'px');
+    toggle.style.setProperty('--label-w', Math.ceil(textW) + 'px');
+  }
+
+  fitPill();
+  /* Re-measure once the webfonts arrive: their metrics differ from the
+     fallback's, and the loader dissolves around the same time. */
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitPill);
+  }
+  /* Crossing the 560px breakpoint swaps the label wording, so re-sync the
+     text and re-measure the pill for the new wording. */
+  smallScreen.addEventListener('change', function () {
+    syncToggle();
+    fitPill();
+  });
 
   /* Intro pill: announce the mode on load. If the user never interacts with the
      pill it folds by itself after 1.5 s; any interaction cancels that timer and
