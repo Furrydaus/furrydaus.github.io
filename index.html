@@ -200,27 +200,31 @@
   --hero-text: #ffffff;
 }
 
-/* Smooth theme switch: the foreground colours glide instead of snapping.
-   Registering each theme-dependent text colour with @property lets the browser
-   interpolate it; the transition lives on <html> (below), and every element that
-   reads a variable inherits the animating value. Backgrounds (--bg, --surface,
-   --hero-bg) are deliberately not listed here — they recolor in one step, and
-   the sweep inside the menu row carries the visible animation. */
+/* Smooth theme switch: every theme-dependent colour — text and backgrounds —
+   glides instead of snapping, so flipping modes never flashbangs the user.
+   Registering each variable with @property lets the browser interpolate it;
+   the transition lives on <html> (below), and every element that reads a
+   variable inherits the animating value. */
 @property --text      { syntax: "<color>"; inherits: true; initial-value: #20242a; }
 @property --muted     { syntax: "<color>"; inherits: true; initial-value: #5c6470; }
 @property --accent    { syntax: "<color>"; inherits: true; initial-value: #1f9d6f; }
 @property --hero-text { syntax: "<color>"; inherits: true; initial-value: #232830; }
+@property --bg        { syntax: "<color>"; inherits: true; initial-value: #f1f2f4; }
+@property --surface   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --dock-bg   { syntax: "<color>"; inherits: true; initial-value: #e2e6eb; }
+@property --hero-bg   { syntax: "<color>"; inherits: true; initial-value: #e9edf2; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
   scroll-behavior: smooth;
   overflow-x: clip; /* safety net: the page must never scroll sideways */
-  /* Fade the theme-dependent text colours when the mode flips (see @property
-     above). These variables only change on a theme toggle, so the transition is
-     inert on load and while scrolling. */
-  transition: --text 0.45s ease, --muted 0.45s ease, --accent 0.45s ease,
-              --hero-text 0.45s ease;
+  /* Fade the theme colours when the mode flips (see @property above). These
+     variables only change on a theme toggle, so the transition is inert on
+     load and while scrolling. Backgrounds glide at 1.1s; text at 1.5s. */
+  transition: --text 1.5s ease, --muted 1.5s ease, --accent 1.5s ease,
+              --hero-text 1.5s ease, --bg 1.1s ease, --surface 1.1s ease,
+              --dock-bg 1.1s ease, --hero-bg 1.1s ease;
 }
 
 body {
