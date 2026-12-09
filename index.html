@@ -6,11 +6,8 @@
   <title>Furrydaus</title>
   <meta name="description" content="Official webpage for Firdaus Amin — aspiring content creator.">
 
-  <!-- Set the theme before first paint to avoid a flash of the wrong colors.
-       Also mark the page fonts-pending: a loading spinner is shown on an opaque
-       cover until the webfonts are ready (reveal logic below, .loader rules in
-       the stylesheet), so the fallback -> webfont swap is never seen — the
-       cover simply dissolves to reveal the finished page. -->
+  <!-- Theme set before first paint (no color flash); fonts-pending keeps a
+       spinner cover up until the webfonts are ready. -->
   <script>
     (function () {
       var saved = localStorage.getItem('fd-theme');
@@ -26,10 +23,8 @@
         root.classList.remove('fonts-pending');
       }
 
-      /* Google's stylesheet onload calls this: ask for the three faces the
-         page uses and reveal once they finish loading. The retry covers the
-         tick between the stylesheet applying and its faces being registered
-         in document.fonts. */
+      /* On stylesheet load: request the three faces and reveal once loaded;
+         the retry covers the tick before they register in document.fonts. */
       function loadFaces(attempts) {
         if (!document.fonts || !document.fonts.load) { reveal(); return; }
         Promise.all([
@@ -48,28 +43,17 @@
       }
       window.__fdCssReady = function () { loadFaces(0); };
 
-      /* Safety net: if the stylesheet never applies or the font files never
-         load (offline, blocked, very old browser), the page must not stay
-         hidden — reveal it with the fallback fonts after 1 s. */
+      /* Safety net: reveal with the fallback fonts after 1 s if nothing loads. */
       setTimeout(reveal, 1000);
     })();
   </script>
 
-  <!-- Google Fonts. Only the weights the page actually uses are requested
-       (Quicksand 500/700 for headings, nav and CTA; Raleway 400 for body).
-       The stylesheet loads non-blocking (media="print" trick); meanwhile the
-       loading spinner covers the page under .fonts-pending and dissolves once
-       these faces are ready, so the swap is never seen as an abrupt change of
-       letterforms.
-       The metric-matched fallback faces below keep the layout identical in
-       case the page is revealed before the webfonts arrive, and the preload
-       links start the font files downloading in parallel with the CSS.
-       Without JS the noscript copy loads the stylesheet the blocking way. -->
+  <!-- Google Fonts: only the weights used, loaded non-blocking (media="print"
+       trick) under the spinner cover; the noscript copy loads it blocking. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Preload the two woff2 files the stylesheet will reference, so they are
-       already cached the moment the CSS applies. If Google ever rotates these
-       versioned URLs the preload simply misses and fonts load via the CSS. -->
+  <!-- Preload the woff2 files; if Google rotates the URLs the preload just
+       misses and the CSS loading takes over. -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/quicksand/v37/6xKtdSZaM9iE8KbpRA_hK1QN.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/raleway/v37/1Ptxg8zYS_SKggPN4iEgvnHyvveLxVvaorCIPrE.woff2">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Raleway:wght@400&display=swap" media="print" onload="this.media='all'; window.__fdCssReady && window.__fdCssReady()">
@@ -80,18 +64,8 @@
    Furrydaus — modern theme variables, animated hero
 ------------------------------------------------------------------ */
 
-/* ------------- Metric-matched font fallbacks -------------
-   While the webfonts load, these faces render Arial tuned to each webfont's
-   metrics so the swap neither resizes nor reflows the text. The size-adjust
-   values are the measured width ratios webfont:Arial in Chromium (Raleway
-   1.0152, Quicksand 500 1.0302). The 700 face uses a real Arial Bold
-   local() instead of synthetic bold — Chromium does not synthesize bold
-   for a face already declared 700, and real bold glyphs render the same
-   in every browser (ratio 0.9976 -> 99.8%). The ascent/descent/line-gap
-   overrides come from each font's hhea table and keep the vertical rhythm
-   identical. Liberation Sans is metric-compatible with Arial, so Linux
-   gets the same numbers. Browsers too old for size-adjust ignore these
-   descriptors and simply use plain Arial — no regression, just no tuning. */
+/* Metric-matched Arial fallbacks: size-adjust ratios measured in Chromium
+   keep layout stable across the webfont swap. */
 @font-face {
   font-family: 'Raleway Fallback';
   src: local('Arial'), local('Liberation Sans');
@@ -121,28 +95,22 @@
   line-gap-override: 0%;
 }
 
-/* ------------- Loading indicator -------------
-   While the webfonts load the page would otherwise sit blank. Instead a small
-   spinner is centred on an opaque cover (filled with the page background) that
-   hides the not-yet-styled content behind it, so the fallback -> webfont swap
-   is never seen. When the fonts are ready — or after the script's 1 s safety
-   cap — the .fonts-pending class comes off and the cover dissolves over 0.4 s,
-   revealing the page. Without JS the class is never added, so the spinner never
-   appears and the page shows immediately. */
+/* Loading indicator: spinner on an opaque cover; fades out when the fonts are
+   ready or after the 1 s safety cap. */
 .loader {
   position: fixed;
   inset: 0;
-  z-index: 9999;               /* above every other layer on the page */
+  z-index: 9999;
   display: grid;
   place-items: center;
-  background: var(--bg);       /* opaque: hides the content behind it */
+  background: var(--bg);       /* opaque cover */
   opacity: 0;
-  pointer-events: none;        /* never intercepts clicks once revealed */
+  pointer-events: none;
   transition: opacity 0.4s ease;
 }
 .fonts-pending .loader {
   opacity: 1;
-  pointer-events: auto;        /* the page is not interactive while loading */
+  pointer-events: auto;
 }
 .loader-ring {
   width: 40px;
@@ -152,9 +120,8 @@
   border-top-color: var(--accent);
   animation: fd-spin 0.85s linear infinite;
 }
-/* A faint full ring behind the accent arc so it reads clearly as a spinner.
-   The track is mixed from --text, so it stays subtle on both themes; browsers
-   without color-mix simply keep the lone accent arc above. */
+/* Faint track ring behind the accent arc; browsers without color-mix keep
+   just the arc. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .loader-ring {
     border-color: color-mix(in srgb, var(--text) 14%, transparent);
@@ -170,20 +137,15 @@
 }
 
 :root {
-  /* Grey sampled from the logo icon's background; the footer paints with
-     this exact value so the two match. */
+  /* Sampled from the logo icon; the footer uses the same value. */
   --icon-gray: #464646;
 
   --bg: #f1f2f4;
   --surface: #ffffff;
-  /* Dock controls (menu button, to-top, panel): a shade darker than --bg
-     in light mode so they stay clearly distinguishable from the page. */
   --dock-bg: #e2e6eb;
   --text: #20242a;
   --muted: #5c6470;
   --accent: #1f9d6f;
-  /* Light-mode hero: soft off-white base (deliberately not pure white)
-     with dark text so nothing glares at the user. */
   --hero-bg: #e9edf2;
   --hero-text: #232830;
 }
@@ -191,7 +153,6 @@
 [data-theme="dark"] {
   --bg: #14171b;
   --surface: #1c2126;
-  /* A shade lighter than --bg in dark mode, so the dock still reads clearly. */
   --dock-bg: #262c33;
   --text: #e7eaee;
   --muted: #a3adb8;
@@ -200,11 +161,8 @@
   --hero-text: #ffffff;
 }
 
-/* Smooth theme switch: every theme-dependent colour — text and backgrounds —
-   glides instead of snapping, so flipping modes never flashbangs the user.
-   Registering each variable with @property lets the browser interpolate it;
-   the transition lives on <html> (below), and every element that reads a
-   variable inherits the animating value. */
+/* Smooth theme switch: registered variables interpolate on toggle —
+   backgrounds glide at 1.1 s, text at 1.5 s. */
 @property --text      { syntax: "<color>"; inherits: true; initial-value: #20242a; }
 @property --muted     { syntax: "<color>"; inherits: true; initial-value: #5c6470; }
 @property --accent    { syntax: "<color>"; inherits: true; initial-value: #1f9d6f; }
@@ -218,10 +176,7 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-x: clip; /* safety net: the page must never scroll sideways */
-  /* Fade the theme colours when the mode flips (see @property above). These
-     variables only change on a theme toggle, so the transition is inert on
-     load and while scrolling. Backgrounds glide at 1.1s; text at 1.5s. */
+  overflow-x: clip; /* never scroll sideways */
   transition: --text 1.5s ease, --muted 1.5s ease, --accent 1.5s ease,
               --hero-text 1.5s ease, --bg 1.1s ease, --surface 1.1s ease,
               --dock-bg 1.1s ease, --hero-bg 1.1s ease;
@@ -249,8 +204,7 @@ a { color: var(--accent); }
   padding: 0 1.25rem;
 }
 
-/* The top navigation bar is gone: navigation lives in the floating menu
-   in the bottom-right dock (styled further down). */
+
 
 
 
@@ -258,11 +212,8 @@ a { color: var(--accent); }
 
 /* ---------------- Floating menu (logo button) ---------------- */
 
-/* The logo icon is the menu button. Selecting it widens the pill to show the
-   word "Menu" (width comes from the JS-measured text, right-anchored so it
-   grows away from the screen edge) and raises the panel of links above it.
-   On first load it briefly expands on its own as a teaser (.peek), panel
-   closed. */
+/* The logo button is the menu: selecting it widens the pill to show "Menu"
+   (JS-measured width) and raises the panel; it peeks once on first load. */
 .menu-button {
   display: flex;
   align-items: center;
@@ -293,16 +244,13 @@ a { color: var(--accent); }
   font-weight: 500;
   font-size: 0.85rem;
   color: var(--text);
-  /* Quicksand's ink sits ~1px below the line-box centre; this padding
-     lets flex centring lift the glyphs back to true optical centre. */
-  padding-bottom: 2px;
+  padding-bottom: 2px; /* lifts Quicksand glyphs to optical centre */
   transition: max-width 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               margin-left 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               opacity 0.22s ease;
 }
 
-/* "open" = the menu is showing; "peek" = the first-load teaser — same
-   expansion, but the panel of links stays closed. */
+/* open = menu showing; peek = first-load teaser (panel stays closed). */
 .menu-button.open, .menu-button.peek {
   width: var(--menu-w, 92px);
   padding-right: var(--pad-right, 0.75rem);
@@ -316,8 +264,7 @@ a { color: var(--accent); }
 
 .menu-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* The panel of links, raised above the button. Hidden until selected; it
-   fades and lifts into place, and floats over the back-to-top while open. */
+/* Panel of links above the button; fades and lifts into place. */
 .menu-panel {
   position: absolute;
   right: 0;
@@ -370,7 +317,7 @@ a { color: var(--accent); }
   outline: none;
 }
 
-/* Per-item emoji indicator: a fixed column so every label starts aligned. */
+/* Fixed emoji column so every label starts aligned. */
 .menu-ico {
   flex: none;
   width: 1.35rem;
@@ -379,9 +326,7 @@ a { color: var(--accent); }
   line-height: 1;
 }
 
-/* Theme label swap: at rest the row reads "Switch Themes"; hovering or
-   focusing it crossfades to the mode one click away. When the pointer leaves,
-   the resting text fades back in — pure CSS state, no timers. */
+/* Theme label crossfades to the next mode's name on hover/focus. */
 .menu-theme-label { display: grid; justify-self: start; }
 
 .menu-theme-label > span {
@@ -398,8 +343,8 @@ a { color: var(--accent); }
 .menu-theme:hover .label-hover,
 .menu-theme:focus-visible .label-hover { opacity: 1; transform: none; }
 
-/* Theme item: keeps the original glyph-swap interactivity — resting shows
-   the current mode's icon, hovering the row swaps to the next mode's. */
+/* Theme row: glyph of the current mode, swaps on hover; the click sweep is
+   clipped to this row. */
 .menu-theme {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -409,6 +354,7 @@ a { color: var(--accent); }
   border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
   border-radius: 0 0 9px 9px;
   position: relative;
+  overflow: hidden;
   isolation: isolate;
 }
 
@@ -424,9 +370,7 @@ a { color: var(--accent); }
 .menu-theme:hover .glyph-cur { opacity: 0; transform: rotate(-90deg) scale(0.5); }
 .menu-theme:hover .glyph-next { opacity: 1; transform: rotate(0deg) scale(1); }
 
-/* Off-screen ruler: styled like the word, used to measure text with the
-   real font metrics. Absolutely positioned, so it never takes part in
-   the button's layout. */
+/* Off-screen ruler for measuring "Menu" with the real font metrics. */
 .pill-measure {
   position: absolute;
   left: -9999px;
@@ -439,12 +383,7 @@ a { color: var(--accent); }
   pointer-events: none;
 }
 
-/* The sweep curtain is clipped to the theme row itself: position:relative
-   anchors it to this row (not the panel), and overflow:hidden keeps the
-   slide inside the row's rounded corners. */
-.menu-theme { position: relative; overflow: hidden; }
-
-/* Click sweep: the incoming surface colour leads the curtain, left to right. */
+/* Click sweep: the incoming surface colour wipes across the row. */
 .menu-theme::after {
   content: '';
   position: absolute;
@@ -486,12 +425,9 @@ a { color: var(--accent); }
 
 .hero {
   position: relative;
-  isolation: isolate; /* keeps the hero's stacking context self-contained */
+  isolation: isolate; /* self-contained stacking context */
   min-height: 88vh;
-  /* Mobile Safari/Chrome: svh ignores the sliding URL bar, so the hero doesn't
-     re-layout every time the bar hides or reappears mid-scroll. Browsers
-     without svh support keep the vh value above; desktop is unchanged. */
-  min-height: 88svh;
+  min-height: 88svh; /* svh ignores mobile URL-bar sliding */
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -501,8 +437,7 @@ a { color: var(--accent); }
 
 .hero-bg { position: absolute; inset: 0; }
 
-/* 1px marker 60px down the hero: its exit from the viewport reveals the
-   back-to-top button, replacing a per-scroll-event listener. */
+/* 1px sentinel: its exit from the viewport reveals the back-to-top button. */
 .scroll-sentinel {
   position: absolute;
   top: 60px;
@@ -512,9 +447,8 @@ a { color: var(--accent); }
   pointer-events: none;
 }
 
-/* Soft glow via radial-gradient falloff instead of filter: blur().
-   Animating transform on a blurred element makes Firefox re-rasterize
-   the blur every frame, which is what caused the heavy lag. */
+/* Gradient falloff instead of blur(): animating a blurred layer lagged
+   Firefox badly. */
 .blob {
   position: absolute;
   width: 60vmax;
@@ -523,14 +457,11 @@ a { color: var(--accent); }
   opacity: 0.55;
 }
 
-/* GPU-promote the blobs only while the hero is on screen. Once it scrolls away
-   the hint is dropped so the four large layers can be released from memory —
-   Safari in particular punishes permanently promoted layers. */
+/* GPU-promote the blobs only while the hero is on screen. */
 .hero:not(.blobs-idle) .blob { will-change: transform; }
 
-/* Light mode: the hero base is a soft off-white, so the same translucent
-   gradients read as faint washes. Boost opacity and deepen the colour stops
-   slightly so the circles stay visible without glaring. */
+/* Light mode: deepen the blob colours so they stay visible on the
+   off-white hero. */
 [data-theme="light"] .blob { opacity: 0.75; }
 [data-theme="light"] .blob-1 { background: radial-gradient(circle, rgba(6, 182, 212, 1) 0%, rgba(6, 182, 212, 0) 68%); }
 [data-theme="light"] .blob-2 { background: radial-gradient(circle, rgba(124, 58, 237, 1) 0%, rgba(124, 58, 237, 0) 68%); opacity: 0.55; }
@@ -542,9 +473,7 @@ a { color: var(--accent); }
 .blob-3 { background: radial-gradient(circle, rgba(245, 158, 11, 0.9) 0%, rgba(245, 158, 11, 0) 68%); bottom: -18%; left: 18%; animation: drift-3 9s ease-in-out infinite alternate; }
 .blob-4 { background: radial-gradient(circle, rgba(239, 68, 102, 0.9) 0%, rgba(239, 68, 102, 0) 68%); bottom: 4%; right: 6%; opacity: 0.35; animation: drift-4 11s ease-in-out infinite alternate; }
 
-/* The blobs freeze while the hero is off-screen (toggled by the observer in
-   the script below) so the compositor stays free for scrolling. The frozen
-   frame resumes seamlessly — no visual change, just no idle animation cost. */
+/* Freeze the blob animations while the hero is off-screen. */
 .hero.blobs-idle .blob { animation-play-state: paused; }
 
 @keyframes drift-1 { 0% { transform: none; } 50% { transform: translate(28%, 20%) scale(1.25) rotate(20deg); } 100% { transform: translate(55%, 40%) scale(1.45) rotate(45deg); } }
@@ -553,8 +482,7 @@ a { color: var(--accent); }
 @keyframes drift-4 { 0% { transform: none; } 50% { transform: translate(-22%, -30%) scale(1.35) rotate(-25deg); } 100% { transform: translate(-40%, -55%) scale(1.1) rotate(-50deg); } }
 
 .hero-content {
-  position: relative;
-  z-index: 2; /* above the hero's sweep curtain so hero text stays visible */
+  position: relative; /* paints above .hero-bg by DOM order */
   text-align: center;
   padding: 0 1.5rem;
 }
@@ -598,12 +526,8 @@ a { color: var(--accent); }
 
 /* ---------------- Floating dock: menu + back to top ---------------- */
 
-/* The logo button sits in the bottom-right corner and opens the menu; the
-   back-to-top circle sits to its LEFT with the same 0.7rem gap, so widening
-   the menu can never cover it. At the top of the page the circle tucks right
-   behind the menu button; once the user scrolls down (the hero's sentinel
-   observer reveals it) it slides out to the left. pointer-events stay off
-   while hidden so it never intercepts clicks. */
+/* Menu button bottom-right; the to-top circle tucks behind it at the page
+   top and slides out to the left once the hero scrolls away. */
 .dock {
   position: fixed;
   right: 1.25rem;
@@ -652,15 +576,10 @@ a { color: var(--accent); }
 /* ---------------- Sections ---------------- */
 
 .section {
-  position: relative;
-  isolation: isolate; /* keeps its sweep curtain under this section's text */
-  overflow: hidden;   /* clip the curtain while it's parked off the right edge */
   padding: 5rem 0;
 }
 
 .section-alt {
-  position: relative;
-  isolation: isolate; /* its sweep curtain stays under this section's text */
   background: var(--surface);
 }
 
@@ -680,7 +599,7 @@ a { color: var(--accent); }
 
 .footer a { color: #8ce99a; }
 
-/* Credit footnote — smaller and dimmer, still contrast-safe on the grey bar. */
+/* Credit footnote: smaller and dimmer, still contrast-safe. */
 .footer .credit {
   margin-top: 0.35rem;
   font-size: 0.75rem;
@@ -805,8 +724,7 @@ a { color: var(--accent); }
   var glyphNext = toggle.querySelector('.glyph-next');
   var labelHover = toggle.querySelector('.menu-theme-label .label-hover');
 
-  /* Hover text names the mode one click away; the resting text ("Switch
-     Themes") lives in the markup and fades back in via CSS. */
+  /* Hover text names the mode one click away. */
   function hoverText() {
     return root.dataset.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
   }
@@ -816,18 +734,13 @@ a { color: var(--accent); }
     glyphCur.textContent = dark ? '☾' : '☀';   /* icon of the current mode */
     glyphNext.textContent = dark ? '☀' : '☾';  /* icon of the next mode, on hover */
     labelHover.textContent = hoverText();
-    /* Screen readers keep the concrete target; the visible label reads
-       "Switch Themes" at rest and the mode name on hover. */
     toggle.setAttribute('aria-label', 'Switch to ' + (dark ? 'light' : 'dark') + ' mode');
   }
 
   /* ---------- Menu word sizing ---------- */
 
-  /* The expanded pill is sized from the real rendered width of "Menu", not a
-     hardcoded number: font metrics differ between machines and the webfonts
-     swap in after first paint, and a fixed width is what clipped labels. The
-     gap after the logo and the padding before the right edge keep the word
-     comfortably spaced inside the pill. */
+  /* The pill width is measured from the rendered "Menu" text, never
+     hardcoded — fixed widths clipped the label. */
   var ruler = document.createElement('span');
   ruler.className = 'pill-measure';
   ruler.setAttribute('aria-hidden', 'true');
@@ -846,20 +759,16 @@ a { color: var(--accent); }
 
   fitMenuWord();
 
-  /* First-load teaser: expand the pill so the menu affordance is obvious,
-     then retract after 1.5s. The panel stays closed; a real click cancels
-     the teaser immediately. */
+  /* First-load teaser: expand briefly, retract after 1.5s; a click cancels. */
   menuBtn.classList.add('peek');
   setTimeout(function () { menuBtn.classList.remove('peek'); }, 1500);
   menuBtn.addEventListener('click', function () { menuBtn.classList.remove('peek'); }, { once: true });
-  /* Re-measure once the webfonts arrive: their metrics differ from the
-     fallback's, and the loader dissolves around the same time. */
+  /* Re-measure once the webfonts arrive. */
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(fitMenuWord);
   }
 
-  /* Click: sweep the new surface colour across the theme row — the animation
-     stays contained in the menu. The menu stays open so the label updates. */
+  /* Click sweeps the new surface colour across the theme row. */
   var SURFACE = { dark: '#191c20', light: '#e9edf2' };
   var sweepTimer = null;
 
@@ -884,10 +793,6 @@ a { color: var(--accent); }
 
   /* ---------- Scroll state without a scroll listener ---------- */
 
-  /* A 1px sentinel sits 60px down the hero; once it leaves the viewport the
-     back-to-top button slides out of the dock. IntersectionObserver replaces
-     the per-scroll-event handler entirely, so scrolling costs nothing on the
-     main thread. */
   var sentinel = document.getElementById('scroll-sentinel');
   var toTop = document.getElementById('to-top');
   new IntersectionObserver(function (entries) {
@@ -895,8 +800,7 @@ a { color: var(--accent); }
     toTop.classList.toggle('visible', scrolled);
   }).observe(sentinel);
 
-  /* Back to top: scroll to the true top. Smooth unless the user prefers
-     reduced motion. */
+  /* Smooth unless reduced motion is preferred. */
   toTop.addEventListener('click', function () {
     window.scrollTo({
       top: 0,
@@ -906,10 +810,8 @@ a { color: var(--accent); }
 
   /* ---------- Idle the hero blobs when off-screen ---------- */
 
-  /* The four drifting gradient layers animate forever, so the compositor is
-     never idle — that is what made scrolling through the page feel heavy.
-     Freeze them the moment the hero leaves the viewport; the frozen frame
-     continues seamlessly when it scrolls back into view. */
+  /* Freeze the blobs while the hero is off-screen so the compositor stays
+     free for scrolling. */
   var hero = document.querySelector('.hero');
   new IntersectionObserver(function (entries) {
     hero.classList.toggle('blobs-idle', !entries[0].isIntersecting);
