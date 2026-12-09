@@ -528,6 +528,15 @@ a { color: var(--accent); }
    Safari in particular punishes permanently promoted layers. */
 .hero:not(.blobs-idle) .blob { will-change: transform; }
 
+/* Light mode: the hero base is a soft off-white, so the same translucent
+   gradients read as faint washes. Boost opacity and deepen the colour stops
+   slightly so the circles stay visible without glaring. */
+[data-theme="light"] .blob { opacity: 0.75; }
+[data-theme="light"] .blob-1 { background: radial-gradient(circle, rgba(6, 182, 212, 1) 0%, rgba(6, 182, 212, 0) 68%); }
+[data-theme="light"] .blob-2 { background: radial-gradient(circle, rgba(124, 58, 237, 1) 0%, rgba(124, 58, 237, 0) 68%); opacity: 0.55; }
+[data-theme="light"] .blob-3 { background: radial-gradient(circle, rgba(217, 119, 6, 1) 0%, rgba(217, 119, 6, 0) 68%); }
+[data-theme="light"] .blob-4 { background: radial-gradient(circle, rgba(225, 29, 72, 1) 0%, rgba(225, 29, 72, 0) 68%); opacity: 0.35; }
+
 .blob-1 { background: radial-gradient(circle, rgba(34, 211, 238, 0.9) 0%, rgba(34, 211, 238, 0) 68%); top: -12%; left: -8%;  animation: drift-1 8s ease-in-out infinite alternate; }
 .blob-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.9) 0%, rgba(139, 92, 246, 0) 68%); top: 20%; right: -14%; animation: drift-2 10s ease-in-out infinite alternate; }
 .blob-3 { background: radial-gradient(circle, rgba(245, 158, 11, 0.9) 0%, rgba(245, 158, 11, 0) 68%); bottom: -18%; left: 18%; animation: drift-3 9s ease-in-out infinite alternate; }
