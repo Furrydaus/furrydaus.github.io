@@ -1,10 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Furrydaus</title>
   <meta name="description" content="Official webpage for Firdaus Amin — aspiring content creator.">
+
+  <!-- Set the theme before first paint to avoid a flash of the wrong colors. -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem('fd-theme');
+      document.documentElement.dataset.theme = saved || 'dark';
+    })();
+  </script>
 
   <!-- Google Fonts: Quicksand 500/700 for headings, nav and CTA; Raleway 400 for body. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,6 +124,77 @@ a { color: var(--accent); }
 }
 
 .nav a:hover, .nav a:focus-visible { color: #8ce99a; }
+
+.theme-toggle {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--nav-text);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.25s ease, width 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Two glyphs share one grid cell: resting shows the current mode, hover swaps to the next. */
+.theme-toggle .glyph {
+  grid-area: 1 / 1;
+  justify-self: center;
+  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.theme-toggle .glyph-next {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+.theme-toggle:hover .glyph-cur { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+.theme-toggle:hover .glyph-next { opacity: 1; transform: rotate(0deg) scale(1); }
+
+/* Pill (intro and hover): widen and reveal its label. Once the user has
+   interacted it stays expanded until the pointer leaves — no post-click fold.
+   If the user never touches it, the intro pill folds by itself after 1.5 s. */
+.theme-toggle .label {
+  grid-column: 2;
+  grid-row: 1;
+  /* Slightly smaller than the glyph so the longest label ("light mode enabled")
+     always fits inside the pill, even with wider font metrics. */
+  font-size: 0.72rem;
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.35s cubic-bezier(0.33, 1, 0.68, 1),
+              margin-left 0.35s cubic-bezier(0.33, 1, 0.68, 1),
+              opacity 0.22s ease;
+}
+
+.theme-toggle.hint,
+.theme-toggle:hover { width: 156px; }
+
+.theme-toggle.hint .label,
+.theme-toggle:hover .label {
+  max-width: 140px;
+  margin-left: 0.45rem;
+  opacity: 1;
+}
+
+.theme-toggle:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle, .theme-toggle .label, .theme-toggle .glyph { transition: none; }
+}
 
 /* ---------------- Hero (animated header) ---------------- */
 
@@ -258,6 +337,7 @@ a { color: var(--accent); }
 @media (max-width: 560px) {
   .navbar { gap: 0.6rem; padding: 0.5rem 0.75rem; }
   .nav { gap: 0.8rem; font-size: 0.9rem; }
+  .theme-toggle { width: 26px; height: 26px; }
 }
 </style>
 </head>
@@ -273,6 +353,7 @@ a { color: var(--accent); }
       <a href="#contact">Contact</a>
       <a href="#contact">Resources</a>
     </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="label" aria-hidden="true"></span></button>
   </header>
 
   <main>
@@ -320,11 +401,76 @@ a { color: var(--accent); }
   </footer>
 
   <script>
-// Furrydaus — navbar scroll state, hero blob idle handling.
+// Furrydaus — theme toggle with intro pill, navbar scroll state.
 (function () {
   'use strict';
 
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
   var navbar = document.getElementById('navbar');
+
+  /* ---------- Dark / light mode ---------- */
+
+  var glyphCur = toggle.querySelector('.glyph-cur');
+  var glyphNext = toggle.querySelector('.glyph-next');
+  var label = toggle.querySelector('.label');
+
+  function switchText() {
+    return root.dataset.theme === 'dark' ? 'switch to light mode' : 'switch to dark mode';
+  }
+  function announceText() {
+    return root.dataset.theme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled';
+  }
+
+  function syncToggle() {
+    var dark = root.dataset.theme === 'dark';
+    glyphCur.textContent = dark ? '☾' : '☀';   /* icon of the current mode */
+    glyphNext.textContent = dark ? '☀' : '☾';  /* icon of the next mode, on hover */
+    label.textContent = switchText();
+    var spoken = 'Switch to ' + (dark ? 'light' : 'dark') + ' mode';
+    toggle.setAttribute('aria-label', spoken);
+    toggle.setAttribute('title', spoken);
+  }
+
+  /* Intro pill: announce the mode on load. If the user never interacts with the
+     pill it folds by itself after 1.5 s; any interaction cancels that timer and
+     the pill then stays expanded until the pointer leaves. */
+  var hintTimer = null;
+  function cancelHintTimer() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+  }
+  function collapseHint() {
+    cancelHintTimer();
+    toggle.classList.remove('hint');
+    label.textContent = switchText();
+  }
+
+  toggle.addEventListener('click', function () {
+    cancelHintTimer(); /* a click counts as interaction: keep it open until pointerleave */
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+
+    root.dataset.theme = next;
+    localStorage.setItem('fd-theme', next);
+    syncToggle();
+  });
+
+  /* Once interacted with, the expanded pill folds back only once the pointer
+     moves away from it. Hovering or focusing cancels the 1.5 s auto-fold. */
+  toggle.addEventListener('pointerleave', function () {
+    collapseHint();
+  });
+  toggle.addEventListener('pointerenter', cancelHintTimer);
+  toggle.addEventListener('focus', cancelHintTimer);
+
+  syncToggle();
+
+  /* Intro pill announces the mode now active. Untouched, it auto-folds after
+     1.5 s; after any interaction it stays open until the pointer leaves. */
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    toggle.classList.add('hint');
+    label.textContent = announceText();
+    hintTimer = setTimeout(collapseHint, 1500);
+  }
 
   /* ---------- Scroll state without a scroll listener ---------- */
 
