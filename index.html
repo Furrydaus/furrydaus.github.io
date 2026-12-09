@@ -287,6 +287,8 @@ a { color: var(--accent); }
 
 .nav a:hover, .nav a:focus-visible { color: #8ce99a; }
 
+/* Lives in the floating dock at the bottom-right, so it borrows the
+   back-to-top circle's surface look instead of the navbar's outline style. */
 .theme-toggle {
   display: grid;
   grid-template-columns: auto auto;
@@ -296,16 +298,19 @@ a { color: var(--accent); }
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  width: 30px;
-  height: 30px;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  z-index: 1;               /* stays above the back-to-top while it slides out */
+  width: 44px;              /* matches the back-to-top circle */
+  height: 44px;
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  color: var(--nav-text);
-  font-size: 0.8rem;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.25s ease, width 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+  transition: background-color 0.25s ease, color 0.2s ease,
+              width 0.35s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 /* Two glyphs share one grid cell: resting shows the current mode, hover swaps to the next. */
@@ -370,7 +375,7 @@ a { color: var(--accent); }
   pointer-events: none;
 }
 
-.theme-toggle:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+.theme-toggle:hover { color: var(--accent); }
 
 /* Click sweep: the incoming surface colour leads the curtain, left to right. */
 .theme-toggle::after {
@@ -547,18 +552,26 @@ body.page-sweep .section::after {
   html { scroll-behavior: auto; }
 }
 
-/* ---------------- Back to top ---------------- */
+/* ---------------- Floating dock: theme toggle + back to top ---------------- */
 
-/* Small floating circle, bottom-right corner. Hidden while the hero is in view
-   (the same sentinel observer that drives the navbar toggles it), fading in with
-   a slight upward slide. pointer-events stay off while hidden so it never
-   intercepts clicks. */
-.to-top {
+/* The theme toggle sits in the bottom-right corner and is always visible.
+   The back-to-top circle parks behind it and slides out to the left once the
+   user scrolls down (the same sentinel observer that drives the navbar
+   toggles it), tucking back behind the theme button when the hero returns —
+   like a little interactive menu. pointer-events stay off while hidden so it
+   never intercepts clicks. */
+.dock {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
   z-index: 50;
-  width: 44px;             /* meets the 44px minimum tap target */
+}
+
+.to-top {
+  position: absolute;
+  top: 0;                        /* same 44px height as the theme circle: aligned */
+  right: calc(100% + 0.7rem);    /* rests to the left of the theme button */
+  width: 44px;                   /* meets the 44px minimum tap target */
   height: 44px;
   display: flex;
   align-items: center;
@@ -570,7 +583,7 @@ body.page-sweep .section::after {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateX(130%);   /* tucked fully behind the theme button */
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease, color 0.2s ease;
 }
@@ -631,9 +644,8 @@ body.page-sweep .section::after {
 @media (max-width: 560px) {
   .navbar { gap: 0.6rem; padding: 0.5rem 0.75rem; }
   .nav { gap: 0.8rem; font-size: 0.9rem; }
-  .theme-toggle { width: 26px; height: 26px; }
   /* Resources currently duplicates the Contact link (same section), so it is
-     dropped on phones to leave room for the pill's expanded label. */
+     dropped on phones to keep the bar uncluttered. */
   .nav-extra { display: none; }
 }
 </style>
@@ -652,7 +664,6 @@ body.page-sweep .section::after {
       <a href="#contact">Contact</a>
       <a href="#contact" class="nav-extra">Resources</a>
     </nav>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="label" aria-hidden="true"></span></button>
   </header>
 
   <main>
@@ -699,12 +710,15 @@ body.page-sweep .section::after {
     </div>
   </footer>
 
-  <button id="to-top" class="to-top" type="button" aria-label="Back to top">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
-    </svg>
-  </button>
+  <div class="dock">
+    <button id="to-top" class="to-top" type="button" aria-label="Back to top">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+      </svg>
+    </button>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="label" aria-hidden="true"></span></button>
+  </div>
 
   <script>
 // Furrydaus — theme toggle with intro pill, navbar scroll state.
@@ -721,9 +735,9 @@ body.page-sweep .section::after {
   var glyphNext = toggle.querySelector('.glyph-next');
   var label = toggle.querySelector('.label');
 
-  /* On small screens the navbar has no room for the full sentence, so the
-     pill shows just the mode name (there is also no hover on touch). The
-     aria-label/title below stay in full for screen readers regardless. */
+  /* On small screens the pill shows just the mode name (there is also no
+     hover on touch). The aria-label/title below stay in full for screen
+     readers regardless. */
   var smallScreen = matchMedia('(max-width: 560px)');
   function switchText() {
     if (smallScreen.matches) return root.dataset.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
