@@ -287,98 +287,151 @@ a { color: var(--accent); }
 
 .nav a:hover, .nav a:focus-visible { color: #8ce99a; }
 
-/* Lives in the floating dock at the bottom-right, so it borrows the
-   back-to-top circle's surface look instead of the navbar's outline style. */
-.theme-toggle {
-  display: grid;
-  grid-template-columns: auto auto;
+/* ---------------- Floating menu (logo button) ---------------- */
+
+/* The logo icon is the menu button. Selecting it widens the pill to show the
+   word "menu" (width comes from the JS-measured text, right-anchored so it
+   grows away from the screen edge) and raises the panel of links above it. */
+.menu-button {
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  overflow: hidden;
-  position: relative;
-  isolation: isolate;
-  z-index: 1;               /* stays above the back-to-top while it slides out */
-  width: 44px;              /* matches the back-to-top circle */
+  width: 44px;
   height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  color: var(--text);
-  font-size: 1.15rem;
-  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.25s ease, color 0.2s ease,
-              width 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+  overflow: hidden;
+  transition: width 0.35s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-/* Two glyphs share one grid cell: resting shows the current mode, hover swaps to the next. */
-.theme-toggle .glyph {
-  grid-area: 1 / 1;
-  justify-self: center;
-  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);
-}
+.menu-logo { display: block; flex: none; width: 44px; height: 44px; border-radius: 12px; }
 
-.theme-toggle .glyph-next {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.5);
-}
-
-.theme-toggle:hover .glyph-cur { opacity: 0; transform: rotate(-90deg) scale(0.5); }
-.theme-toggle:hover .glyph-next { opacity: 1; transform: rotate(0deg) scale(1); }
-
-/* Pill (intro and hover): widen and reveal its label. Once the user has
-   interacted it stays expanded until the pointer leaves — no post-click fold.
-   If the user never touches it, the intro pill folds by itself after 1.5 s. */
-.theme-toggle .label {
-  grid-column: 2;
-  grid-row: 1;
-  /* Slightly smaller than the glyph. Its expanded max-width (--label-w) is
-     measured from the real rendered text by the JS below, so the longest
-     label always fits regardless of font metrics. */
-  font-size: 0.72rem;
+.menu-word {
   max-width: 0;
   margin-left: 0;
   opacity: 0;
   overflow: hidden;
   white-space: nowrap;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text);
   transition: max-width 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               margin-left 0.35s cubic-bezier(0.33, 1, 0.68, 1),
               opacity 0.22s ease;
 }
 
-/* Expanded width comes from JS: the real rendered width of the pill's labels
-   (plus glyph, gap and a small pad), re-measured when the text or the loaded
-   fonts change. A hardcoded width is what let the navbar's flex layout clip
-   the label mid-word. The fallback keeps the old value if JS never runs. */
-.theme-toggle.hint,
-.theme-toggle:hover { width: var(--pill-w, 156px); }
+.menu-button.open { width: var(--menu-w, 92px); }
 
-.theme-toggle.hint .label,
-.theme-toggle:hover .label {
-  max-width: var(--label-w, 140px);
-  margin-left: var(--pill-gap, 0.45rem);
+.menu-button.open .menu-word {
+  max-width: var(--word-w, 40px);
+  margin-left: var(--word-gap, 0.55rem);
   opacity: 1;
 }
 
-/* Off-screen ruler: styled like the label, used to measure text with the
-   real font metrics. Absolutely positioned, so it never takes part in the
-   pill's grid layout. */
+.menu-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The panel of links, raised above the button. Hidden until selected; it
+   fades and lifts into place, and floats over the back-to-top while open. */
+.menu-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.7rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 196px;
+  padding: 0.45rem;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+.dock.menu-open .menu-panel {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
+  font-weight: 500;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.menu-item:hover, .menu-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  outline: none;
+}
+
+/* Theme item: keeps the original glyph-swap interactivity — resting shows
+   the current mode's icon, hovering the row swaps to the next mode's. */
+.menu-theme {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 0 0 9px 9px;
+  position: relative;
+  isolation: isolate;
+}
+
+.menu-theme .glyph {
+  grid-area: 1 / 1;
+  justify-self: center;
+  font-size: 1rem;
+  transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.menu-theme .glyph-next { opacity: 0; transform: rotate(90deg) scale(0.5); }
+
+.menu-theme:hover .glyph-cur { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+.menu-theme:hover .glyph-next { opacity: 1; transform: rotate(0deg) scale(1); }
+
+/* Off-screen ruler: styled like the word, used to measure text with the
+   real font metrics. Absolutely positioned, so it never takes part in
+   the button's layout. */
 .pill-measure {
   position: absolute;
   left: -9999px;
   top: 0;
-  font-size: 0.72rem;
+  font-family: 'Quicksand', 'Quicksand Fallback', sans-serif;
+  font-weight: 500;
+  font-size: 0.85rem;
   white-space: nowrap;
   visibility: hidden;
   pointer-events: none;
 }
 
-.theme-toggle:hover { color: var(--accent); }
-
 /* Click sweep: the incoming surface colour leads the curtain, left to right. */
-.theme-toggle::after {
+.menu-theme::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -390,7 +443,7 @@ a { color: var(--accent); }
   pointer-events: none;
 }
 
-.theme-toggle.sweep::after {
+.menu-theme.sweep::after {
   opacity: 1;
   animation: sweep-wipe 0.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
@@ -442,8 +495,8 @@ body.page-sweep .section::after {
 
 @media (prefers-reduced-motion: reduce) {
   html { transition: none; } /* skip the theme colour fade */
-  .theme-toggle, .theme-toggle .label, .theme-toggle .glyph { transition: none; }
-  .theme-toggle::after { display: none; }
+  .menu-button, .menu-word, .menu-panel, .menu-item, .menu-theme, .menu-theme .glyph { transition: none; }
+  .menu-theme::after { display: none; }
   .hero::after, .section::after { display: none; }
 }
 
@@ -552,25 +605,30 @@ body.page-sweep .section::after {
   html { scroll-behavior: auto; }
 }
 
-/* ---------------- Floating dock: theme toggle + back to top ---------------- */
+/* ---------------- Floating dock: menu + back to top ---------------- */
 
-/* The theme toggle sits in the bottom-right corner and is always visible.
-   The back-to-top circle parks behind it and slides out to the left once the
-   user scrolls down (the same sentinel observer that drives the navbar
-   toggles it), tucking back behind the theme button when the hero returns —
-   like a little interactive menu. pointer-events stay off while hidden so it
+/* The logo button sits in the bottom-right corner and opens the menu. The
+   back-to-top circle stacks above it and slides up once the user scrolls
+   down (the same sentinel observer that drives the navbar toggles it),
+   tucking back down behind the menu button when the hero returns — so it
+   never covers the page text. pointer-events stay off while hidden so it
    never intercepts clicks. */
 .dock {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
   z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.7rem;
 }
 
+.menu { position: relative; z-index: 1; } /* keeps the menu button above the parked to-top */
+
 .to-top {
-  position: absolute;
-  top: 0;                        /* same 44px height as the theme circle: aligned */
-  right: calc(100% + 0.7rem);    /* rests to the left of the theme button */
+  position: relative;
+  z-index: 0;                    /* stays below the menu button while parked */
   width: 44px;                   /* meets the 44px minimum tap target */
   height: 44px;
   display: flex;
@@ -583,7 +641,7 @@ body.page-sweep .section::after {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   opacity: 0;
-  transform: translateX(130%);   /* tucked fully behind the theme button */
+  transform: translateY(130%);   /* tucked fully behind the menu button */
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease, color 0.2s ease;
 }
@@ -710,121 +768,124 @@ body.page-sweep .section::after {
     </div>
   </footer>
 
-  <div class="dock">
+  <div class="dock" id="dock">
     <button id="to-top" class="to-top" type="button" aria-label="Back to top">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
       </svg>
     </button>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark or light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="label" aria-hidden="true"></span></button>
+    <div class="menu">
+      <div class="menu-panel" id="menu-panel">
+        <a class="menu-item" href="#about">About</a>
+        <a class="menu-item" href="#works">Works</a>
+        <a class="menu-item" href="#contact">Contact</a>
+        <a class="menu-item" href="#contact">Resources</a>
+        <button id="theme-toggle" class="menu-item menu-theme" type="button" aria-label="Switch to light mode"><span class="glyph glyph-cur" aria-hidden="true"></span><span class="glyph glyph-next" aria-hidden="true"></span><span class="menu-theme-label"></span></button>
+      </div>
+      <button id="menu-button" class="menu-button" type="button" aria-expanded="false" aria-controls="menu-panel" aria-label="Open menu">
+        <img class="menu-logo" alt="" width="44" height="44">
+        <span class="menu-word" aria-hidden="true">menu</span>
+      </button>
+    </div>
   </div>
 
   <script>
-// Furrydaus — theme toggle with intro pill, navbar scroll state.
+// Furrydaus — floating menu, theme toggle, navbar scroll state.
 (function () {
   'use strict';
 
   var root = document.documentElement;
+  var dock = document.getElementById('dock');
+  var menuBtn = document.getElementById('menu-button');
   var toggle = document.getElementById('theme-toggle');
   var navbar = document.getElementById('navbar');
+
+  /* The menu button wears the same logo as the navbar brand: reuse its image
+     source so the mark lives in exactly one place. */
+  var brandImg = document.querySelector('.brand img');
+  var menuLogo = menuBtn.querySelector('.menu-logo');
+  if (brandImg) menuLogo.src = brandImg.getAttribute('src');
+
+  /* ---------- Menu open / close ---------- */
+
+  function menuOpen() { return dock.classList.contains('menu-open'); }
+
+  function setMenu(open) {
+    dock.classList.toggle('menu-open', open);
+    menuBtn.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+
+  menuBtn.addEventListener('click', function () { setMenu(!menuOpen()); });
+
+  /* Outside click and Escape close the menu. */
+  document.addEventListener('click', function (e) {
+    if (menuOpen() && !dock.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menuOpen()) { setMenu(false); menuBtn.focus(); }
+  });
+
+  /* Choosing a link navigates and closes the menu. */
+  var panelLinks = document.querySelectorAll('.menu-panel a');
+  for (var i = 0; i < panelLinks.length; i++) {
+    panelLinks[i].addEventListener('click', function () { setMenu(false); });
+  }
 
   /* ---------- Dark / light mode ---------- */
 
   var glyphCur = toggle.querySelector('.glyph-cur');
   var glyphNext = toggle.querySelector('.glyph-next');
-  var label = toggle.querySelector('.label');
+  var themeLabel = toggle.querySelector('.menu-theme-label');
 
-  /* On small screens the pill shows just the mode name (there is also no
-     hover on touch). The aria-label/title below stay in full for screen
-     readers regardless. */
-  var smallScreen = matchMedia('(max-width: 560px)');
   function switchText() {
-    if (smallScreen.matches) return root.dataset.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     return root.dataset.theme === 'dark' ? 'switch to light mode' : 'switch to dark mode';
-  }
-  function announceText() {
-    if (smallScreen.matches) return root.dataset.theme === 'dark' ? 'Dark Mode' : 'Light Mode';
-    return root.dataset.theme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled';
   }
 
   function syncToggle() {
     var dark = root.dataset.theme === 'dark';
     glyphCur.textContent = dark ? '☾' : '☀';   /* icon of the current mode */
     glyphNext.textContent = dark ? '☀' : '☾';  /* icon of the next mode, on hover */
-    label.textContent = switchText();
+    themeLabel.textContent = switchText();
     var spoken = 'Switch to ' + (dark ? 'light' : 'dark') + ' mode';
     toggle.setAttribute('aria-label', spoken);
-    toggle.setAttribute('title', spoken);
   }
 
-  /* ---------- Pill sizing ---------- */
+  /* ---------- Menu word sizing ---------- */
 
-  /* The expanded pill is sized from the real rendered width of its labels,
-     not a hardcoded number: font metrics differ between machines and the
-     webfonts swap in after first paint, and a fixed width is exactly what
-     clipped the label mid-word. Both possible texts are measured, so the
-     pill fits every state it can show. */
+  /* The expanded pill is sized from the real rendered width of "menu", not a
+     hardcoded number: font metrics differ between machines and the webfonts
+     swap in after first paint, and a fixed width is what clipped labels. */
   var ruler = document.createElement('span');
   ruler.className = 'pill-measure';
   ruler.setAttribute('aria-hidden', 'true');
-  toggle.appendChild(ruler);
+  dock.appendChild(ruler);
 
-  function fitPill() {
+  function fitMenuWord() {
     var rootPx = parseFloat(getComputedStyle(root).fontSize) || 16;
-    ruler.textContent = switchText();
-    var wSwitch = ruler.offsetWidth;
-    ruler.textContent = announceText();
-    var wAnnounce = ruler.offsetWidth;
-    var textW = Math.max(wSwitch, wAnnounce);
-    /* One shared breathing space: 0.6rem between the glyph and the text, and
-       0.6rem on each side of the whole content block (the pill centres its
-       grid tracks, so leftover width splits evenly). JS sets --pill-gap so
-       the CSS margin and this measurement can never drift apart. The wider
-       of the two glyphs is measured, since hover swaps to the next mode's
-       icon. */
-    var gapPx = rootPx * 0.6;
-    var padPx = rootPx * 0.6;
-    toggle.style.setProperty('--pill-gap', gapPx + 'px');
-    toggle.style.setProperty('--pill-w',
-      Math.ceil(Math.max(glyphCur.offsetWidth, glyphNext.offsetWidth)
-        + gapPx + textW + padPx * 2) + 'px');
-    toggle.style.setProperty('--label-w', Math.ceil(textW) + 'px');
+    ruler.textContent = 'menu';
+    var gapPx = rootPx * 0.55;
+    menuBtn.style.setProperty('--word-gap', gapPx + 'px');
+    menuBtn.style.setProperty('--word-w', Math.ceil(ruler.offsetWidth) + 'px');
+    menuBtn.style.setProperty('--menu-w', Math.ceil(44 + gapPx + ruler.offsetWidth) + 'px');
   }
 
-  fitPill();
+  fitMenuWord();
   /* Re-measure once the webfonts arrive: their metrics differ from the
      fallback's, and the loader dissolves around the same time. */
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(fitPill);
-  }
-  /* Crossing the 560px breakpoint swaps the label wording, so re-sync the
-     text and re-measure the pill for the new wording. */
-  smallScreen.addEventListener('change', function () {
-    syncToggle();
-    fitPill();
-  });
-
-  /* Intro pill: announce the mode on load. If the user never interacts with the
-     pill it folds by itself after 1.5 s; any interaction cancels that timer and
-     the pill then stays expanded until the pointer leaves. */
-  var hintTimer = null;
-  function cancelHintTimer() {
-    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
-  }
-  function collapseHint() {
-    cancelHintTimer();
-    toggle.classList.remove('hint');
-    label.textContent = switchText();
+    document.fonts.ready.then(fitMenuWord);
   }
 
-  /* Click: sweep the old surface colour into the new one, then let the pill fold back. */
+  /* Click: sweep the old surface colour into the new one. The menu stays open
+     so the item's label updates in place. */
   var SURFACE = { dark: '#191c20', light: '#e9edf2' };
   var sweepTimer = null;
   var pageSweepTimer = null;
 
   toggle.addEventListener('click', function () {
-    cancelHintTimer(); /* a click counts as interaction: keep it open until pointerleave */
     var from = root.dataset.theme;
     var next = from === 'dark' ? 'light' : 'dark';
 
@@ -855,23 +916,7 @@ body.page-sweep .section::after {
     pageSweepTimer = setTimeout(function () { document.body.classList.remove('page-sweep'); }, 550);
   });
 
-  /* Once interacted with, the expanded pill folds back only once the pointer
-     moves away from it. Hovering or focusing cancels the 1.5 s auto-fold. */
-  toggle.addEventListener('pointerleave', function () {
-    collapseHint();
-  });
-  toggle.addEventListener('pointerenter', cancelHintTimer);
-  toggle.addEventListener('focus', cancelHintTimer);
-
   syncToggle();
-
-  /* Intro pill announces the mode now active. Untouched, it auto-folds after
-     1.5 s; after any interaction it stays open until the pointer leaves. */
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    toggle.classList.add('hint');
-    label.textContent = announceText();
-    hintTimer = setTimeout(collapseHint, 1500);
-  }
 
   /* ---------- Scroll state without a scroll listener ---------- */
 
