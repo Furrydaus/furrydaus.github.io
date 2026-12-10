@@ -7,14 +7,29 @@
 <style>
   html, body { margin:0; height:100%; background:radial-gradient(1200px 800px at 50% 30%, #1d2f42, #101a26); display:flex; align-items:center; justify-content:center; font-family:system-ui, sans-serif; }
   #wrap { position:relative; }
+  #ctrl { display:none; }
   canvas { display:block; border-radius:14px; cursor:none; touch-action:none;
     box-shadow:0 16px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07), 0 0 60px rgba(80,180,255,.10);
     width:min(420px, 100vw - 24px, calc((100vh - 40px) * 0.65625)); height:auto; }
+  /* touch devices get two big buttons under the panel + auto-aim */
+  @media (pointer: coarse) {
+    canvas { width:min(420px, 100vw - 24px, calc((100vh - 120px) * 0.65625)); }
+    #ctrl { display:flex; gap:12px; margin-top:12px; }
+    #ctrl button { flex:1; padding:14px 0; border-radius:12px;
+      border:1px solid rgba(255,255,255,.25); background:rgba(15,26,46,.85);
+      color:#eaf6ff; font:700 16px system-ui, sans-serif; letter-spacing:.06em;
+      touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer; }
+    #ctrl button:active { background:rgba(40,60,95,.95); }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c" width="420" height="640"></canvas>
+  <div id="ctrl">
+    <button id="btn-flap" type="button">FLAP</button>
+    <button id="btn-shoot" type="button">SHOOT</button>
+  </div>
 </div>
 <script>
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
@@ -440,6 +455,25 @@ function endTouch(e) {
 }
 cvs.addEventListener('touchend', endTouch, { passive: false });
 cvs.addEventListener('touchcancel', endTouch, { passive: false });
+
+// --- mobile buttons under the panel: FLAP + SHOOT with automatic targeting ---
+const autoAim = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const btnFlap = document.getElementById('btn-flap');
+const btnShoot = document.getElementById('btn-shoot');
+btnFlap.addEventListener('pointerdown', e => {
+  e.preventDefault(); unlockAudio();
+  if (state === 'dead') reset(); else flap();
+});
+btnShoot.addEventListener('pointerdown', e => {
+  e.preventDefault(); unlockAudio();
+  if (state === 'dead') { reset(); return; }
+  if (state === 'ready') { flap(); return; }
+  fireHeld = true;
+});
+function btnShootEnd() { if (!fireHeld) return; fireHeld = false; releaseBlast(true); }
+btnShoot.addEventListener('pointerup', btnShootEnd);
+btnShoot.addEventListener('pointercancel', btnShootEnd);
+btnShoot.addEventListener('pointerleave', btnShootEnd);
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp') {
     e.preventDefault();
@@ -534,7 +568,24 @@ function update(dt) {
     energy = Math.min(MAX_EN, energy + REGEN * regenMul * dt);
   }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
-  aimAngle = Math.atan2(mouseY - bird.y, mouseX - bird.x); // gun tracks the cursor
+  if (autoAim) {
+    // automatic targeting on touch devices: lock onto the nearest enemy
+    // bird ahead (falling back to any enemy, else fire straight ahead).
+    // Steering mouseX/mouseY keeps the aim guide, crosshair and shot in sync.
+    let tgt = null, bestD = Infinity;
+    for (const e of enemies) {
+      if (e.x < bird.x - 24) continue;
+      const d = (e.x - bird.x) ** 2 + (e.y - bird.y) ** 2;
+      if (d < bestD) { bestD = d; tgt = e; }
+    }
+    if (!tgt) for (const e of enemies) {
+      const d = (e.x - bird.x) ** 2 + (e.y - bird.y) ** 2;
+      if (d < bestD) { bestD = d; tgt = e; }
+    }
+    if (tgt) { mouseX = tgt.x; mouseY = tgt.y; }
+    else { mouseX = bird.x + 220; mouseY = bird.y; }
+  }
+  aimAngle = Math.atan2(mouseY - bird.y, mouseX - bird.x); // gun tracks the cursor (auto-aimed on mobile)
   if (fireHeld && state === 'playing') {
     charge = Math.min(1, charge + dt / CHARGE_TIME);
     chargeSound(true);

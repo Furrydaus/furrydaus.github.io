@@ -1141,6 +1141,17 @@ a { color: var(--accent); }
     border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(15,26,46,.8);
     color: #eaf6ff; font-family: inherit; font-size: 0.9rem; cursor: pointer; }
   .hero-game-close:hover { background: rgba(30,45,70,.9); }
+  /* touch devices: two buttons under the canvas, auto-aim shooting */
+  .hero-game-ctrl { display: none; }
+  @media (pointer: coarse) {
+    .hero-game canvas { width: min(420px, 100vw - 24px, calc((100svh - 170px) * 0.65625)); }
+    .hero-game-ctrl { display: flex; gap: 12px; margin-top: 12px; width: min(420px, 100vw - 24px); }
+    .hero-game-ctrl button { flex: 1; padding: 13px 0; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.25); background: rgba(15,26,46,.85);
+      color: #eaf6ff; font-family: inherit; font-size: 1rem; font-weight: 700;
+      touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+    .hero-game-ctrl button:active { background: rgba(40,60,95,.95); }
+  }
 </style>
 <script>
 (function () {
@@ -1159,8 +1170,19 @@ a { color: var(--accent); }
   var overlayCanvas = document.createElement('canvas');
   overlayCanvas.width = 420;
   overlayCanvas.height = 640;
+  var ctrl = document.createElement('div');
+  ctrl.className = 'hero-game-ctrl';
+  var btnFlap = document.createElement('button');
+  btnFlap.type = 'button';
+  btnFlap.textContent = 'Flap';
+  var btnShoot = document.createElement('button');
+  btnShoot.type = 'button';
+  btnShoot.textContent = 'Shoot';
+  ctrl.appendChild(btnFlap);
+  ctrl.appendChild(btnShoot);
   overlay.appendChild(closeBtn);
   overlay.appendChild(overlayCanvas);
+  overlay.appendChild(ctrl);
   hero.appendChild(overlay);
 
   /* ---------- the game (inlined from the standalone page, adapted) ---------- */
@@ -1587,6 +1609,23 @@ function endTouch(e) {
 }
 cvs.addEventListener('touchend', endTouch, { passive: false });
 cvs.addEventListener('touchcancel', endTouch, { passive: false });
+
+/* --- mobile buttons under the panel: FLAP + SHOOT with automatic targeting --- */
+const autoAim = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+btnFlap.addEventListener('pointerdown', function (e) {
+  e.preventDefault(); unlockAudio();
+  if (state === 'dead') reset(); else flap();
+});
+btnShoot.addEventListener('pointerdown', function (e) {
+  e.preventDefault(); unlockAudio();
+  if (state === 'dead') { reset(); return; }
+  if (state === 'ready') { flap(); return; }
+  fireHeld = true;
+});
+function btnShootEnd() { if (!fireHeld) return; fireHeld = false; releaseBlast(true); }
+btnShoot.addEventListener('pointerup', btnShootEnd);
+btnShoot.addEventListener('pointercancel', btnShootEnd);
+btnShoot.addEventListener('pointerleave', btnShootEnd);
 window.addEventListener('keydown', e => {
   if (!gameActive) return;
   if (e.code === 'Space' || e.code === 'ArrowUp') {
@@ -1682,7 +1721,24 @@ function update(dt) {
     energy = Math.min(MAX_EN, energy + REGEN * regenMul * dt);
   }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
-  aimAngle = Math.atan2(mouseY - bird.y, mouseX - bird.x); // gun tracks the cursor
+  if (autoAim) {
+    // Automatic targeting on touch devices: lock onto the nearest enemy
+    // bird ahead (falling back to any enemy, else fire straight ahead).
+    // Steering mouseX/mouseY keeps the aim guide, crosshair and shot in sync.
+    var tgt = null, bestD = Infinity;
+    for (const e of enemies) {
+      if (e.x < bird.x - 24) continue;
+      const d = (e.x - bird.x) ** 2 + (e.y - bird.y) ** 2;
+      if (d < bestD) { bestD = d; tgt = e; }
+    }
+    if (!tgt) for (const e of enemies) {
+      const d = (e.x - bird.x) ** 2 + (e.y - bird.y) ** 2;
+      if (d < bestD) { bestD = d; tgt = e; }
+    }
+    if (tgt) { mouseX = tgt.x; mouseY = tgt.y; }
+    else { mouseX = bird.x + 220; mouseY = bird.y; }
+  }
+  aimAngle = Math.atan2(mouseY - bird.y, mouseX - bird.x); // gun tracks the cursor (auto-aimed on mobile)
   if (fireHeld && state === 'playing') {
     charge = Math.min(1, charge + dt / CHARGE_TIME);
     chargeSound(true);
